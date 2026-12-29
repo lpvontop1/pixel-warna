@@ -1,0 +1,25 @@
+# PixelWarna — .gitignore
+build/
+dist/
+.gradle/
+*/build/
+**/app/build/
+android/app/src/main/assets/www/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.pfx
+.idea/
+.vscode/
+*.iml
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+# hasil build native yang disalin untuk inspeksi
+windows/native/PixelWarna.exe
+windows/native/pwwebview2.dll

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4ecdd">
+<title>PixelWarna — Mewarnai Pixel Art</title>
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- ═══════════ MENU UTAMA ═══════════ -->
+  <section class="screen screen--menu" data-screen="menu" id="screen-menu" aria-label="Menu utama">
+    <div class="menu">
+      <header class="menu__brand">
+        <canvas class="menu__mark" id="menu-mark" width="120" height="120" aria-hidden="true"></canvas>
+        <h1 class="menu__title">PixelWarna</h1>
+        <p class="menu__tag">Mewarnai pixel art, satu nomor untuk satu petak.</p>
+      </header>
+
+      <div class="menu__actions">
+        <button class="resume" id="menu-continue" hidden>
+          <span class="resume__thumb"><img id="menu-continue-img" alt=""></span>
+          <span class="resume__body">
+            <span class="resume__label">Lanjutkan mewarnai</span>
+            <span class="resume__name" id="menu-continue-name">—</span>
+            <span class="progress progress--inline"><span class="progress__fill" id="menu-continue-fill"></span></span>
+            <span class="resume__pct" id="menu-continue-pct">0%</span>
+          </span>
+        </button>
+        <div class="menu__row">
+          <button class="btn btn--primary btn--lg" id="menu-new">
+            <span class="btn__ico" data-icon="plus"></span> <span class="lbl-wide">Buat karya baru</span><span class="lbl-short">Buat karya</span>
+          </button>
+          <button class="btn btn--secondary btn--lg" id="menu-gallery">
+            <span class="btn__ico" data-icon="grid"></span> <span class="lbl-wide">Galeri karya</span><span class="lbl-short">Galeri</span>
+          </button>
+        </div>
+        <div class="menu__minor">
+          <button class="btn btn--ghost" id="menu-settings"><span class="btn__ico" data-icon="settings"></span> Pengaturan</button>
+          <button class="btn btn--ghost" id="menu-credits"><span class="btn__ico" data-icon="info"></span> Kredit</button>
+        </div>
+      </div>
+
+      <footer class="menu__foot">
+        <span id="menu-version">v—</span>
+        <span class="menu__dot" aria-hidden="true">•</span>
+        <span>dibuat oleh <strong>zdn_gg</strong></span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ═══════════ GALERI ═══════════ -->
+  <section class="screen" data-screen="gallery" id="screen-gallery" aria-label="Galeri karya">
+    <header class="bar">
+      <button class="iconbtn" id="gallery-back" aria-label="Kembali"><span data-icon="back"></span></button>
+      <h2 class="bar__title">Galeri</h2>
+      <div class="bar__actions bar__actions--wrap">
+        <button class="btn btn--secondary btn--sm" id="gallery-import" title="Impor" aria-label="Impor karya"><span class="btn__ico" data-icon="import"></span><span class="btn__label">Impor</span></button>
+        <button class="btn btn--secondary btn--sm" id="gallery-export" title="Ekspor semua" aria-label="Ekspor semua"><span class="btn__ico" data-icon="export"></span><span class="btn__label">Ekspor semua</span></button>
+        <button class="btn btn--primary btn--sm" id="gallery-new" title="Buat baru" aria-label="Buat baru"><span class="btn__ico" data-icon="plus"></span><span class="btn__label">Baru</span></button>
+      </div>
+    </header>
+    <div class="scroll" id="gallery-scroll">
+      <div class="gallery" id="gallery-list"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ WIZARD (buat karya) ═══════════ -->
+  <section class="screen" data-screen="wizard" id="screen-wizard" aria-label="Buat karya baru">
+    <header class="bar">
+      <button class="iconbtn" id="wizard-back" aria-label="Kembali"><span data-icon="back"></span></button>
+      <ol class="stepper" id="wizard-stepper">
+        <li class="stepper__step" data-step="1"><span class="stepper__num">1</span><span class="stepper__label">Sumber</span></li>
+        <li class="stepper__step" data-step="2"><span class="stepper__num">2</span><span class="stepper__label">Gambar</span></li>
+        <li class="stepper__step" data-step="3"><span class="stepper__num">3</span><span class="stepper__label">Kanvas</span></li>
+      </ol>
+    </header>
+    <div class="scroll wizard" id="wizard-body"></div>
+  </section>
+
+  <!-- ═══════════ PERMAINAN ═══════════ -->
+  <section class="screen screen--game" data-screen="game" id="screen-game" aria-label="Mewarnai">
+    <header class="bar bar--game">
+      <button class="iconbtn" id="game-back" aria-label="Kembali ke galeri"><span data-icon="back"></span></button>
+      <div class="bar__title bar__title--game" id="game-name">Karya</div>
+      <div class="bar__progress">
+        <div class="progress" role="progressbar" aria-label="Kemajuan"><span class="progress__fill" id="game-progress-fill"></span></div>
+        <span class="bar__pct" id="game-progress-text">0%</span>
+      </div>
+      <div class="bar__actions">
+        <button class="iconbtn" id="game-timelapse" aria-label="Timelapse" title="Timelapse"><span data-icon="play"></span></button>
+        <button class="iconbtn" id="game-reset" aria-label="Reset gambar" title="Reset gambar"><span data-icon="reset"></span></button>
+        <button class="iconbtn" id="game-more" aria-label="Menu lainnya" title="Lainnya"><span data-icon="more"></span></button>
+      </div>
+    </header>
+
+    <div class="stage" id="game-stage">
+      <canvas id="game-canvas" aria-label="Kanvas mewarnai"></canvas>
+      <div class="stage__tray stage__tools" role="toolbar" aria-label="Alat">
+        <button class="tool" data-tool="brush" aria-pressed="true" title="Kuas (B)"><span data-icon="brush"></span></button>
+        <button class="tool" data-tool="eraser" aria-pressed="false" title="Penghapus (E)"><span data-icon="eraser"></span></button>
+        <button class="tool" data-tool="hand" aria-pressed="false" title="Geser layar (H)"><span data-icon="hand"></span></button>
+      </div>
+      <div class="stage__tip" id="game-hint" hidden></div>
+      <div class="stage__tray stage__zoom" role="group" aria-label="Zoom">
+        <button class="tool" id="game-zoom-in" aria-label="Perbesar" title="Perbesar (+)"><span data-icon="zoom-in"></span></button>
+        <span class="stage__zoomval" id="game-zoom-val">100%</span>
+        <button class="tool" id="game-zoom-out" aria-label="Perkecil" title="Perkecil (−)"><span data-icon="zoom-out"></span></button>
+        <button class="tool" id="game-zoom-fit" aria-label="Pas ke layar" title="Pas ke layar (0)"><span data-icon="fit"></span></button>
+      </div>
+    </div>
+
+    <footer class="palette">
+      <div class="palette__head">
+        <span class="palette__label" id="palette-label">Pilih warna</span>
+        <label class="check"><input type="checkbox" id="palette-hide-done" checked><span class="check__box"></span><span class="lbl-wide">Sembunyikan yang selesai</span><span class="lbl-short">Sembunyikan</span></label>
+      </div>
+      <div class="palette__strip" id="palette-strip" role="radiogroup" aria-label="Palet warna"></div>
+    </footer>
+  </section>
+
+  <!-- ═══════════ KREDIT ═══════════ -->
+  <section class="screen" data-screen="credits" id="screen-credits" aria-label="Kredit">
+    <header class="bar">
+      <button class="iconbtn" id="credits-back" aria-label="Kembali"><span data-icon="back"></span></button>
+      <h2 class="bar__title">Kredit</h2>
+    </header>
+    <div class="scroll" id="credits-body"></div>
+  </section>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toasts" aria-live="polite" aria-atomic="false"></div>
+<canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+<div id="fatal" class="fatal" hidden></div>
+
+<!-- Modul (classic script, berurutan; ES module diblokir pada file://) -->
+<script src="js/util.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/imageproc.js"></script>
+<script src="js/store.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/input.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/screens/settings.js"></script>
+<script src="js/screens/menu.js"></script>
+<script src="js/screens/gallery.js"></script>
+<script src="js/screens/wizard.js"></script>
+<script src="js/screens/game.js"></script>
+<script src="js/screens/credits.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+#include <windows.h>
+#include "version.h"
+// Ikon aplikasi (resource 1): dipakai jendela pwwebview2.dll dan peluncur PixelWarna.exe
+1 ICON "app.ico"
+1 VERSIONINFO
+FILEVERSION PW_VER
+PRODUCTVERSION PW_VER
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0C1A0421"
+    BEGIN
+      VALUE "CompanyName", "zdn_gg"
+      VALUE "FileDescription", "PixelWarna - game mewarnai pixel art menurut nomor"
+      VALUE "FileVersion", PW_STR
+      VALUE "InternalName", "PixelWarna"
+      VALUE "OriginalFilename", "PixelWarna.exe"
+      VALUE "ProductName", "PixelWarna"
+      VALUE "ProductVersion", PW_STR
+      VALUE "LegalCopyright", "zdn_gg"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0421, 1200
+  END
+END
