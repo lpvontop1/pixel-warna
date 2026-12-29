@@ -91,9 +91,9 @@ def test_pinch_zoom_touch(mobile):
     mobile.go('game', {'id': hid}); mobile.page.wait_for_timeout(300)
     r0 = mobile.page.evaluate('PW.screens.game.renderer().cell')
     # ketukan ganda → perbesar satu tingkat (hanya bila ketukan pertama tidak mencat apa-apa:
-    # di sini petak tengah sudah diwarnai dulu)
-    mobile.page.evaluate('''() => { const R = PW.screens.game.renderer(); const p = R.project; const i = ((p.rows / 2) | 0) * p.cols + ((p.cols / 2) | 0); if (p.targets[i]) { PW.screens.game.selectColor(p.targets[i], false); PW.screens.game.paintCell(i); } else { PW.screens.game.selectColor(1, false); PW.screens.game.paintCell(i); } }''')
+    # di sini petak yang akan diketuk sudah diwarnai dulu)
     c = mobile.page.evaluate('(() => { const r = document.getElementById("game-canvas").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()')
+    mobile.page.evaluate('''([x, y]) => { const R = PW.screens.game.renderer(); const r = document.getElementById("game-canvas").getBoundingClientRect(); const hit = R.cellAt(x - r.left, y - r.top); PW.screens.game.selectColor(R.project.targets[hit.idx], false); PW.screens.game.paintCell(hit.idx); }''', [c['x'], c['y']])
     mobile.page.touchscreen.tap(c['x'], c['y']); mobile.page.wait_for_timeout(120); mobile.page.touchscreen.tap(c['x'], c['y']); mobile.page.wait_for_timeout(150)
     r1 = mobile.page.evaluate('PW.screens.game.renderer().cell')
     assert r1 > r0
@@ -146,12 +146,17 @@ def test_completion_confetti_and_modal(h):
     st = state(h)
     assert st['painted'] == st['total'] == 131 and st['completedAt']
     assert h.page.inner_text('#game-progress-text').startswith('100%')
-    h.page.wait_for_timeout(900)
-    assert h.page.is_visible('.modal__title:has-text("Selesai")'), 'modal penyelesaian muncul'
-    # konfeti: kanvas fx punya piksel non-transparan
-    n = h.page.evaluate('''(() => { const c = document.getElementById("fx-canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; })()''')
+    # konfeti digambar dulu (sebelum jendela "Selesai" muncul 750 ms kemudian)
+    fx = '''(() => { const c = document.getElementById("fx-canvas"); if (!c.width) return 0; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; })()'''
+    n = 0
+    for _ in range(10):
+        n = h.page.evaluate(fx)
+        if n > 200: break
+        h.page.wait_for_timeout(60)
     assert n > 200, 'konfeti digambar'
-    h.shot('qa-complete-modal')
+    h.page.wait_for_selector('.modal__title:has-text("Selesai")', timeout=5000)
+    assert h.page.evaluate(fx) == 0, 'konfeti dihentikan saat jendela "Selesai" tampil (tidak menimpa UI)'
+    assert PW_FX_STOPPED(h)
     h.page.click('.modal__foot .btn:has-text("Timelapse")'); h.page.wait_for_timeout(400)
     assert h.page.is_visible('.modal__title:has-text("Timelapse")')
     h.page.wait_for_timeout(1200)
@@ -178,15 +183,49 @@ def test_auto_next_color_and_chip_states(h):
     assert h.page.evaluate('document.querySelectorAll("#palette-strip .chip--done").length') == 1
 
 
-def test_erase_tool(h):
+def test_no_eraser_tool(h):
+    """Fitur penghapus dihapus seluruhnya (permintaan revisi): tidak ada tombol, pintasan, maupun fungsi hapus."""
     open_heart(h)
+    assert h.page.evaluate('document.querySelectorAll(\'[data-tool="eraser"]\').length') == 0, 'tombol penghapus tidak ada'
+    assert h.page.evaluate('typeof PW.engine.erase') == 'undefined', 'engine tidak punya erase()'
+    assert h.page.evaluate('typeof PW.screens.game.renderer().view === "object"')  # renderer baru (cache viewport)
     i = idx_of_target(h, 1, 0); click_cell(h, i)
     assert state(h)['painted'] == 1
-    h.page.click('.stage__tools .tool[data-tool="eraser"]')
-    click_cell(h, i)
-    st = state(h)
-    assert st['painted'] == 0 and st['cells'][i] == 0
-    assert h.page.evaluate('PW.screens.game.renderer().tool') == 'eraser'
+    h.page.keyboard.press('e'); h.page.wait_for_timeout(80)
+    assert h.page.evaluate('PW.screens.game.renderer().tool') == 'brush', 'pintasan E tidak lagi mengganti alat'
+    # klik kanan + seret di kanvas = menggeser (fitur klik kanan game tetap ada)
+    # klik kanan di kanvas: menu konteks browser dicegah (fitur klik kanan game = menggeser, tetap ada)
+    prevented = h.page.evaluate('''() => { const c = document.getElementById("game-canvas"); const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }); c.dispatchEvent(e); return e.defaultPrevented; }''')
+    assert prevented, 'contextmenu di kanvas dicegah oleh game (dipakai untuk menggeser)'
+
+
+def PW_FX_STOPPED(h):
+    return h.page.evaluate('PW.FX.debug().running') is False
+
+
+def test_right_drag_pans_on_narrow_window():
+    """Klik kanan + seret = menggeser (kanvas kecil sehingga grid lebih lebar dari kanvas saat diperbesar)."""
+    import conftest
+    m = conftest.Harness(viewport={'width': 360, 'height': 640})
+    try:
+        m.page.goto(conftest.BASE); m.page.wait_for_selector('#screen-menu.is-active')
+        ids = m.page.evaluate('PW.store.listSummaries().then(a => a.map(s => [s.id, s.name]))')
+        m.go('game', {'id': [i for i, n in ids if n == HEART][0]}); m.page.wait_for_timeout(400)
+        for _ in range(6):
+            if m.page.evaluate('(() => { const R = PW.screens.game.renderer(); return R.project.cols * R.cell > R.W + 4; })()'):
+                break
+            m.page.click('#game-zoom-in'); m.page.wait_for_timeout(40)
+        ox0 = m.page.evaluate('PW.screens.game.renderer().ox')
+        a = m.page.evaluate('(() => { const r = document.getElementById("game-canvas").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()')
+        m.page.mouse.move(a['x'], a['y']); m.page.mouse.down(button='right')
+        assert m.page.evaluate('PW.screens.game.renderer().interacting') is True, 'saat menggeser: LOD interaksi aktif'
+        m.page.mouse.move(a['x'] + 40, a['y'] + 30, steps=4); m.page.mouse.up(button='right'); m.page.wait_for_timeout(80)
+        ox1 = m.page.evaluate('PW.screens.game.renderer().ox')
+        assert ox1 > ox0 + 10, 'seret tombol kanan menggeser kanvas ke kanan (pan)'
+        assert m.page.evaluate('PW.screens.game.renderer().interacting') is False
+        m.assert_no_errors()
+    finally:
+        m.close()
 
 
 def test_trays_and_buttons_reachable(mobile):

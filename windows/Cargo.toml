@@ -1,0 +1,44 @@
+[package]
+name = "pixelwarna"
+version = "1.0.1"
+description = "PixelWarna — game mewarnai pixel art menurut nomor"
+authors = ["zdn_gg"]
+edition = "2021"
+default-run = "pixelwarna"
+publish = false
+
+[lib]
+name = "pixelwarna_lib"
+crate-type = ["lib"]
+
+[[bin]]
+name = "pixelwarna"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-clipboard-manager = "2.5"
+serde_json = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+url = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Networking_WinHttp",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Com",
+] }

@@ -159,7 +159,7 @@
     ]));
     g5.appendChild(U.el('div.set-row', null, [U.el('div.set-row__text', null, [U.el('div.set-row__title', { text: 'Tentang' }), U.el('div.set-row__desc', { id: 'settings-about', text: '' })])]));
     body.appendChild(g5);
-    PW.bridge.info().then((i) => { const a = U.$('#settings-about'); if (a) a.textContent = 'PixelWarna ' + (i.version || '1.0.0') + ' · host ' + i.platform + (i.build ? ' · build ' + i.build : '') + ' · dibuat oleh zdn_gg'; });
+    PW.bridge.info().then((i) => { const a = U.$('#settings-about'); if (a) a.textContent = 'PixelWarna ' + (i.version || '1.0.1') + ' · host ' + i.platform + (i.build ? ' · build ' + i.build : '') + ' · dibuat oleh zdn_gg'; });
 
     return UI.modal({ title: 'Pengaturan', wide: true, body, actions: [{ label: 'Selesai', kind: 'primary' }] });
   }

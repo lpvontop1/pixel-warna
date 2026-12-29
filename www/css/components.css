@@ -127,6 +127,7 @@
 .seg__opt:last-child { border-right: 0; }
 .seg__opt:hover { color: var(--ink); background: var(--paper-2); }
 .seg__opt[aria-checked="true"], .seg__opt[aria-pressed="true"], .seg__opt.is-active { background: var(--ink); color: var(--paper-3); }
+.seg--tight .seg__opt { padding: 0 8px; }   /* daftar panjang (ukuran preset) agar muat satu baris di desktop */
 .seg--vertical { flex-direction: column; }
 .seg--vertical .seg__opt { border-right: 0; border-bottom: 2px solid var(--line-soft); text-align: left; justify-content: flex-start; display: flex; align-items: center; gap: var(--s2); }
 .seg--vertical .seg__opt:last-child { border-bottom: 0; }
@@ -141,7 +142,7 @@
 .range:disabled { opacity: 0.5; }
 .range-row { display: flex; align-items: center; gap: var(--s3); }
 .range-row .range { flex: 1 1 auto; min-width: 0; }
-.range-val { min-width: 56px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.range-val { min-width: 56px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ── Input ──────────────────────────────────────────────────────────── */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -225,7 +226,6 @@ select.input { padding-right: var(--s5); appearance: none; -webkit-appearance: n
 @media (max-width: 560px) { .modal { box-shadow: none; } }
 .modal__body--flush { padding: 0; }
 .modal__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 2px solid var(--line-soft); flex: none; }
-@media (max-width: 560px) { .modal__foot > .btn { flex: 1 1 auto; } }
 @keyframes pw-fade { from { opacity: 0; } }
 @keyframes pw-modal-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 

@@ -11,7 +11,8 @@
   const PW = (window.PW = window.PW || {});
   const U = PW.util, E = PW.engine;
   const PRESETS = [16, 32, 64, 128, 256, 512, 1024, 2048];
-  const RATIOS = [1, 100, 250, 1000, 10000];
+  const RATIOS = [1, 10, 50, 75, 100, 250, 500, 1000, 10000];
+  const MAX_COLORS = 512;   // jumlah warna maksimum (bila gambar memang punya seligi itu)
   const DECODE_MAX = E.MAX_SIDE;
   const CLASSIC = ['#ffffff', '#ffd9b3', '#f6c445', '#e8552f', '#b3202a', '#ff7bb0', '#c94c8c', '#8a5bd6',
     '#4d9de0', '#2a6fdb', '#1f3a93', '#9ee6d0', '#3f9d6b', '#1f6b45', '#d9f0a0', '#8bc34a',
@@ -188,10 +189,12 @@
     const hist = new Map();
     const n = (data.length / 4) | 0;
     const stride = Math.max(1, Math.floor(n / 200000));
+    // palet besar (≥128 warna): warna unik dikelompokkan 12-bit (4096 kotak) supaya median-cut + k-means tetap cepat di ponsel
+    const sh = k >= 128 ? 4 : 3, bits = 8 - sh;
     for (let i = 0; i < n; i += stride) {
       const o = i * 4;
       if (data[o + 3] < 128) continue;
-      const key = (data[o] >> 3 << 10) | (data[o + 1] >> 3 << 5) | (data[o + 2] >> 3); // 15-bit
+      const key = (data[o] >> sh << 2 * bits) | (data[o + 1] >> sh << bits) | (data[o + 2] >> sh);
       const e = hist.get(key);
       if (e) e.c++; else hist.set(key, { r: data[o], g: data[o + 1], b: data[o + 2], c: 1 });
     }
@@ -334,6 +337,7 @@
         if (cfg.paletteSource === 'classic') return classic(k);
         return quantize(S.sample, k);
       }));
+      for (const key of Array.from(S.palCache.keys())) if (S.palCache.size > 8) S.palCache.delete(key);
       const base = S.palCache.get(pk);
       const bk = gk + ':' + pk;
       if (!S.baseCache.has(bk)) S.baseCache.set(bk, await step('Mencocokkan warna…', () => assign(avg, base, (p) => onProgress && onProgress('Mencocokkan warna…', p))));
@@ -359,7 +363,7 @@
 
   /** Alternatif cepat untuk tampilan palet: susun ulang hasil terakhir tanpa menghitung ulang. */
   PW.imageproc = {
-    PRESETS, RATIOS, CLASSIC,
+    PRESETS, RATIOS, CLASSIC, MAX_COLORS,
     decode: (blob) => decode(blob, DECODE_MAX),
     gridSize, cellAverages, quantize, grayscale, classic, assign, orderPerm, reindex, compact,
     session,

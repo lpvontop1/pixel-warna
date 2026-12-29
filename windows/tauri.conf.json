@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PixelWarna",
+  "version": "1.0.1",
+  "identifier": "gg.zdn.pixelwarna",
+  "build": {
+    "frontendDist": "../www"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "PixelWarna",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 260,
+        "center": true,
+        "resizable": true,
+        "dragDropEnabled": false,
+        "devtools": false,
+        "zoomHotkeysEnabled": false,
+        "browserExtensionsEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "zdn_gg",
+    "copyright": "© 2026 zdn_gg",
+    "category": "Game",
+    "shortDescription": "PixelWarna — mewarnai pixel art menurut nomor",
+    "longDescription": "Game mewarnai pixel art menurut nomor: buat karya dari gambar sendiri, contoh bawaan, atau pencarian gambar, lalu warnai petaknya petak demi petak. Tersimpan otomatis, dilengkapi timelapse dan ekspor gambar.",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Indonesian"
+        ],
+        "displayLanguageSelector": true,
+        "compression": "lzma",
+        "customLanguageFiles": {
+          "Indonesian": "nsis/Indonesian.nsh"
+        }
+      }
+    }
+  }
+}

@@ -24,7 +24,6 @@
     reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>',
     more: '<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
     brush: '<path d="M10 15l8.5-8.5a2.1 2.1 0 0 1 3 3L13 18"/><path d="M4 20c.8-3 2-4.5 4-4.5 2 0 3.2 1.3 3.2 3 0 2-3 3.5-7.2 1.5z" fill="currentColor"/>',
-    eraser: '<path d="M5 15l8-8 5 5-6 6H8z"/><path d="M9 11l4 4M7 20h13"/>',
     hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5.5a1.5 1.5 0 0 1 3 0V13"/><path d="M8 13l-2.5-2.5a1.5 1.5 0 0 0-2 2L7 17c1 2.6 2.6 4 5.5 4 3.4 0 5-2.4 5-5.5V13"/>',
     'zoom-in': '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6M11 8v6"/>',
     'zoom-out': '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/>',
@@ -46,7 +45,6 @@
     wiki: '<path d="M4 5h7v15H4zM13 5h7v15h-7zM11 8h2M11 12h2M11 16h2"/>',
     openverse: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5M12 15v5M4 12h5M15 12h5" stroke-width="1.6"/>',
     camera: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-    pin: '<circle cx="12" cy="9" r="6"/><path d="M12 15v6M9 18h6"/>',
     sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="currentColor"/>',
     key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15 12v3"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>',
@@ -69,9 +67,15 @@
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><rect x="4" y="5" width="2.4" height="2.4" fill="currentColor" stroke="none"/><rect x="4" y="11" width="2.4" height="2.4" fill="currentColor" stroke="none"/><rect x="4" y="17" width="2.4" height="2.4" fill="currentColor" stroke="none"/>',
     zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
   };
+  // Logo merek (bentuk terisi, bukan garis) — logo resmi layanan yang disebut di aplikasi.
+  const BRAND_OPEN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">';
+  const BRAND = {
+    // Logo Pinterest (CC0, Simple Icons) — menggantikan lambang lama yang menyerupai tanda gender
+    pin: '<path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/>'
+  };
   PW.icons = {
-    names: Object.keys(P),
-    markup: (name, cls) => OPEN.replace('aria-hidden="true"', (cls ? 'class="' + cls + '" ' : '') + 'aria-hidden="true"') + (P[name] || P.sparkle) + '</svg>',
+    names: Object.keys(P).concat(Object.keys(BRAND)),
+    markup: (name, cls) => (BRAND[name] ? BRAND_OPEN : OPEN).replace('aria-hidden="true"', (cls ? 'class="' + cls + '" ' : '') + 'aria-hidden="true"') + (P[name] || BRAND[name] || P.sparkle) + '</svg>',
     mount(root) {
       (root || document).querySelectorAll('[data-icon]').forEach((n) => {
         if (n.dataset.iconDone) return;

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PixelWarna — tools/fetch-toolchain.sh
 # Mengunduh seluruh toolchain build ke $TOOLCHAIN tanpa hak root (Linux x64):
-# JDK 21, Gradle, Android SDK, Zig, JRE Windows, NSIS, SDK WebView2, windres mingw, jmods JDK Windows.
+# JDK 21, Gradle, Android SDK (APK), Rust + target Windows GNU + mingw-w64 + NSIS (Tauri untuk Windows).
+# NSIS & WebView2 bootstrapper diunduh otomatis oleh Tauri saat bundling.
 # Penulis: zdn_gg
 set -u
 TOOLCHAIN="${TOOLCHAIN:-$HOME/toolchain}"
@@ -37,40 +38,6 @@ if [ ! -d "$TOOLCHAIN/android-sdk/cmdline-tools/latest" ]; then
   unzip -q -o _dl/cmdline.zip -d _dl/cmdline && mv _dl/cmdline/cmdline-tools android-sdk/cmdline-tools/latest && rm -rf _dl/cmdline _dl/cmdline.zip
 fi
 
-# 4) Zig (cross compiler -> windows x64 shim)
-if [ ! -x "$TOOLCHAIN/zig/zig" ]; then
-  dl "https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz" _dl/zig.tar.xz
-  tar -xJf _dl/zig.tar.xz && mv zig-linux-x86_64-0.13.0 zig && rm -f _dl/zig.tar.xz
-fi
-
-# 5) Windows x64 JRE 21 (bundled into the installer)
-if [ ! -f "$TOOLCHAIN/win-jre/bin/javaw.exe" ]; then
-  dl "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse" _dl/winjre.zip
-  rm -rf win-jre && mkdir -p win-jre && unzip -q -o _dl/winjre.zip -d _dl/wj && mv _dl/wj/jdk-*/* win-jre/ 2>/dev/null || mv _dl/wj/*/ win-jre/ ; rm -rf _dl/wj _dl/winjre.zip
-fi
-
-# 6) NSIS (Debian packages, extracted locally)
-if [ ! -x "$TOOLCHAIN/nsis/usr/bin/makensis" ]; then
-  curl -fsSL -o _dl/nsis.idx "https://deb.debian.org/debian/pool/main/n/nsis/" || true
-  NSIS_DEB=$(grep -oE 'nsis_[0-9][^"]*_amd64.deb' _dl/nsis.idx | sort -V | tail -1)
-  COMMON_DEB=$(grep -oE 'nsis-common_[0-9][^"]*_all.deb' _dl/nsis.idx | sort -V | tail -1)
-  [ -z "$NSIS_DEB" ] && NSIS_DEB="nsis_3.10-3_amd64.deb"
-  [ -z "$COMMON_DEB" ] && COMMON_DEB="nsis-common_3.10-3_all.deb"
-  dl "https://deb.debian.org/debian/pool/main/n/nsis/$NSIS_DEB" _dl/nsis.deb
-  dl "https://deb.debian.org/debian/pool/main/n/nsis/$COMMON_DEB" _dl/nsis-common.deb
-  rm -rf nsis && mkdir -p nsis
-  for d in _dl/nsis.deb _dl/nsis-common.deb; do dpkg-deb -x "$d" nsis 2>/dev/null || ar x "$d" --output=_dl/x_$$ ; done
-  rm -f _dl/nsis.deb _dl/nsis-common.deb
-fi
-
-# 7) WebView2 SDK (header + loader dll) from NuGet
-if [ ! -f "$TOOLCHAIN/webview2/WebView2.h" ]; then
-  VER=$(curl -fsSL "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/index.json" | grep -oE '"1\.0\.[0-9]+\.[0-9]+"' | sort -V | tail -1 | tr -d '"')
-  [ -z "$VER" ] && VER="1.0.2903.40"
-  dl "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$VER/microsoft.web.webview2.$VER.nupkg" _dl/webview2.nupkg
-  rm -rf webview2 && mkdir -p webview2 && unzip -q -o _dl/webview2.nupkg -d webview2 'build/native/*' 'runtimes/win-x64/native/*' && rm -f _dl/webview2.nupkg
-fi
-
 # 8) Android SDK pieces (needs JDK)
 export JAVA_HOME="$TOOLCHAIN/jdk21"
 SDKM="$TOOLCHAIN/android-sdk/cmdline-tools/latest/bin/sdkmanager"
@@ -79,24 +46,50 @@ if [ ! -d "$TOOLCHAIN/android-sdk/build-tools/35.0.0" ]; then
   "$SDKM" --sdk_root="$TOOLCHAIN/android-sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0" </dev/null
 fi
 
-# 9) mingw-w64 binutils (windres: ikon + VERSIONINFO untuk DLL/exe Windows) — paket Debian diekstrak lokal
-if [ ! -f "$TOOLCHAIN/mingw-binutils/usr/bin/x86_64-w64-mingw32-windres" ]; then
-  curl -fsSL -o _dl/mingw-bfd.deb "https://deb.debian.org/debian/pool/main/b/binutils-mingw-w64/binutils-mingw-w64-x86-64_2.44-3+12+b1_amd64.deb" \
-    || curl -fsSL -o _dl/mingw-bfd.deb "$(curl -fsSL https://deb.debian.org/debian/pool/main/b/binutils-mingw-w64/ | grep -oE 'binutils-mingw-w64-x86-64_[^"]*_amd64.deb' | sort -V | tail -1 | sed 's#^#https://deb.debian.org/debian/pool/main/b/binutils-mingw-w64/#')"
-  rm -rf mingw-binutils && mkdir -p mingw-binutils && dpkg-deb -x _dl/mingw-bfd.deb mingw-binutils && rm -f _dl/mingw-bfd.deb
+# 9) Rust (Tauri) + target Windows GNU
+if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+  dl "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init" _dl/rustup-init
+  chmod +x _dl/rustup-init && _dl/rustup-init -y --profile minimal --default-toolchain stable --no-modify-path >/dev/null 2>&1 && rm -f _dl/rustup-init
 fi
+export PATH="$HOME/.cargo/bin:$PATH"
+rustup target add x86_64-pc-windows-gnu >/dev/null 2>&1 || true
+log "Rust: $(cargo --version 2>/dev/null)"
 
-# 10) jmods JDK Windows 21 (untuk jlink lintas-platform → runtime Java ringan di installer)
-if ! ls -d "$TOOLCHAIN"/dl/winjdk/*/jmods >/dev/null 2>&1; then
-  V=$(grep JAVA_RUNTIME_VERSION= win-jre/release | cut -d'"' -f2 | sed 's/-LTS//')
-  dl "https://api.adoptium.net/v3/binary/version/jdk-$V/windows/x64/jdk/hotspot/normal/eclipse" _dl/winjdk.zip
-  mkdir -p dl/winjdk && unzip -q -o _dl/winjdk.zip '*/jmods/*' '*/release' -d dl/winjdk && rm -f _dl/winjdk.zip
+# 10) mingw-w64 (linker + windres untuk target x86_64-pc-windows-gnu) — paket Debian diekstrak lokal
+if [ ! -x "$TOOLCHAIN/mingw/usr/bin/x86_64-w64-mingw32-gcc" ]; then
+  deb() { # deb <pool-rel> <paket>
+    local idx pkg url
+    idx=$(curl -fsSL "https://deb.debian.org/debian/pool/main/$1/" || true)
+    pkg=$(echo "$idx" | grep -oE "$2"'_[0-9][^"]*_(amd64|all)\.deb' | sort -u | sort -V | tail -1)
+    [ -z "$pkg" ] && { log "FAIL paket $2"; return 1; }
+    dl "https://deb.debian.org/debian/pool/main/$1/$pkg" "_dl/$pkg" && dpkg-deb -x "_dl/$pkg" mingw && rm -f "_dl/$pkg"
+  }
+  mkdir -p mingw
+  deb "b/binutils-mingw-w64" "binutils-mingw-w64-x86-64" || true
+  deb "b/binutils-mingw-w64" "binutils-mingw-w64-common" || true
+  deb "m/mingw-w64" "mingw-w64-common" || true
+  deb "m/mingw-w64" "mingw-w64-x86-64-dev" || true
+  deb "g/gcc-mingw-w64" "gcc-mingw-w64-base" || true
+  deb "g/gcc-mingw-w64" "gcc-mingw-w64-x86-64-win32" || true
 fi
+export PATH="$TOOLCHAIN/mingw/usr/bin:$PATH"
+log "mingw: $(x86_64-w64-mingw32-gcc --version 2>/dev/null | head -1) | windres: $(x86_64-w64-mingw32-windres --version 2>/dev/null | head -1) | dlltool: $(command -v x86_64-w64-mingw32-dlltool >/dev/null && echo ada || echo TIDAK ADA)"
 
-# 11) Bootstrapper WebView2 resmi (dibundel di installer; ~2 MB)
-if [ ! -f "$TOOLCHAIN/dl/redist/MicrosoftEdgeWebview2Setup.exe" ]; then
-  mkdir -p dl/redist && dl "https://go.microsoft.com/fwlink/p/?LinkId=2124703" dl/redist/MicrosoftEdgeWebview2Setup.exe
+# 11) NSIS 3 (kompilasi pemasang Windows dari Linux; paket Debian diekstrak lokal) — CLI Tauri tidak
+#     mengunduh NSIS di host Linux: arahkan NSIS_PATH & NSISDIR (lihat tools/build-windows.sh)
+if [ ! -x "$TOOLCHAIN/nsis/usr/bin/makensis" ]; then
+  debns() { # debns <paket>
+    local idx pkg
+    idx=$(curl -fsSL "https://deb.debian.org/debian/pool/main/n/nsis/" || true)
+    pkg=$(echo "$idx" | grep -oE "$1"'_[0-9][^"]*_(amd64|all)\.deb' | sort -u | sort -V | tail -1)
+    [ -z "$pkg" ] && { log "FAIL paket $1"; return 1; }
+    dl "https://deb.debian.org/debian/pool/main/n/nsis/$pkg" "_dl/$pkg" && dpkg-deb -x "_dl/$pkg" nsis && rm -f "_dl/$pkg"
+  }
+  mkdir -p nsis
+  debns "nsis" || true
+  debns "nsis-common" || true
 fi
+log "NSIS: $(NSISDIR="$TOOLCHAIN/nsis/usr/share/nsis" "$TOOLCHAIN/nsis/usr/bin/makensis" -VERSION 2>/dev/null || echo TIDAK ADA) | bahasa Indonesia: $(ls "$TOOLCHAIN/nsis/usr/share/nsis/Contrib/Language files/" 2>/dev/null | grep -ci indonesian)"
 
 log "ALL DONE"
 ls -la "$TOOLCHAIN"

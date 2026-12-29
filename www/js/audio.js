@@ -47,7 +47,6 @@
       lastPaint = t;
       blip(520 + Math.random() * 80, 0.045, 0.03);
     },
-    erase() { blip(300, 0.05, 0.025); },
     select() { blip(660, 0.06, 0.05); },
     wrong() { blip(140, 0.09, 0.05, 'sawtooth'); },
     click() { blip(880, 0.03, 0.025, 'triangle'); },

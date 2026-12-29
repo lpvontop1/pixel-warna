@@ -1,7 +1,7 @@
 # Worklog — PixelWarna (game mewarnai pixel art berbasis nomor)
 
-> Diperbarui terakhir: 2026-12-30 01:50 (sesi 1)
-> Penulis: asisten z.ai (GLM) atas permintaan **zdn_gg**
+> Diperbarui terakhir: 2026-12-30 07:30 (sesi 2 — revisi 1.0.1)
+> Penulis: **zdn_gg** — worklog diperbarui setiap sesi pekerjaan
 
 Worklog ini mencatat rencana, keputusan, kemajuan, hasil QA, dan hambatan secara berurutan agar pekerjaan terarah dan bisa diaudit.
 
@@ -12,9 +12,9 @@ Worklog ini mencatat rencana, keputusan, kemajuan, hasil QA, dan hambatan secara
 | # | Fitur | Status |
 |---|-------|--------|
 | F1 | Game pixel-art color-by-number (nomor pada tiap petak + palet warna) | ✅ |
-| F2 | HTML/CSS/JS modular, dibungkus Kotlin WebView fullscreen (Android + Windows) | ✅ |
+| F2 | HTML/CSS/JS modular; Android = Kotlin WebView, Windows = Rust + Tauri 2 (WebView2) sejak 1.0.1 | ✅ |
 | F3 | Android 8+ (APK **signed**, author `zdn_gg`) | ✅ |
-| F4 | Windows 11 WebView2 + installer yang bisa dibagikan | ⚠️ |
+| F4 | Windows 11 WebView2 + installer yang bisa dibagikan (1.0.1: Rust + Tauri 2, tanpa inspeksi, klik kanan geser tetap) | ⚠️ belum diuji di Windows sungguhan |
 | F5 | Mewarnai dengan drag/hold (bukan satu-per-satu) | ✅ |
 | F6 | Pilih warna "3" → semua petak bernomor 3 menyala/berkedip | ✅ |
 | F7 | Salah warna → getar (Android) / peringatan kecil non-mengganggu (desktop) | ✅ |
@@ -23,15 +23,16 @@ Worklog ini mencatat rencana, keputusan, kemajuan, hasil QA, dan hambatan secara
 | F10 | Tombol Reset gambar | ✅ |
 | F11 | Indikator persentase penyelesaian | ✅ |
 | F12 | Konfeti saat 100% + animasi timelapse sebelum/sesudah (kecepatan diatur) | ✅ |
-| F13 | Ukuran kanvas: 16/32/64/128/256/… atau rasio 1:1, 1:100, 1:250, 1:1000, 1:10000 | ✅ |
+| F13 | Ukuran kanvas: 16…2048 atau rasio 1:1, 1:10, 1:50, 1:75, 1:100, 1:250, 1:500, 1:1000, 1:10000 | ✅ |
 | F14 | Upload gambar dari perangkat (dimensi variatif) | ✅ |
 | F15 | Konfigurasi awal: atur warna nomor terendah→tertinggi (terang→gelap, acak, sumbu bebas) | ✅ |
 | F16 | Sumber online: Wikimedia, Pinterest, Unsplash (+ proxy fallback) | ⚠️ |
 | F17 | Simpan hasil ke galeri device + share | ✅ |
 | F18 | Main menu + Settings + tombol **Credit** (pembuat: zdn_gg) | ✅ |
 | F19 | UI/UX bukan AI-slop, responsif tanpa overlap (dinilai skill VLM) | ✅ |
-| F20 | QA/QC per fitur → sesi tanya-jawab LLM (7 pertanyaan × 5 ronde) → smoke test | ✅ |
+| F20 | QA/QC per fitur → sesi tanya-jawab LLM (7 pertanyaan × 5 ronde + ronde verifikasi berbukti) → smoke test | ✅ |
 | F21 | Build Windows installer + APK signed → upload ke repo GitHub publik | ✅ |
+| F22 | (1.0.1) LOD: zoom jauh tanpa nomor, zoom masuk petak bernomor; kanvas mentok ke palet; penghapus dihapus; 512 warna; tanpa "Salin/Terjemahkan"; logo Pinterest | ✅ |
 Legenda: ⏳ belum · 🟡 berjalan · ✅ selesai & terverifikasi · ⚠️ selesai dengan catatan · ❐ terhalang
 
 ---
@@ -186,3 +187,71 @@ game/                       ← repo GitHub `lpvontop1/pixel-warna`
 - Release **v1.0.0** — https://github.com/lpvontop1/pixel-warna/releases/tag/v1.0.0 : `PixelWarna-1.0.0-android.apk` (2.902.147 B) & `PixelWarna-1.0.0-windows-x64-setup.exe` (23.210.443 B).
 - Bukti QA mentah (ulasan VLM 4 berkas, 5 ronde LLM, validasi) disimpan di `docs/qa/` dan dirangkum di `docs/qa-report.md`.
 - Keystore rilis (PKCS12, CN=zdn_gg) + `keystore.properties` **tidak** diunggah ke repo publik — diserahkan secara pribadi ke pengguna bersama build.
+
+
+---
+
+### Sesi 2 — revisi 1.0.1 (05:30 → 07:30)
+
+**Permintaan zdn_gg (05:30)** — dipengerjakan seluruhnya, satu per satu:
+1. Windows: installer lama galat “awalannya 0x00” → ganti infrastruktur ke **Tauri (Rust)**; jangan sampai bisa klik kanan → *inspect*, tapi **jangan menghalangi klik kanan game** (geser dengan tombol kanan).
+2. Android: kanvas **“Jamur merah”** terpotong, saat zoom menyisakan ruang kosong di bawah → kanvas harus mentok ke bawah sampai **menyentuh palet kuas/hapus/pan/zoom**.
+3. Android: timelapse tidak tampil; UI **overlapping** saat karya selesai.
+4. **Hapus fitur penghapus (eraser) sama sekali.**
+5. Wizard: rasio **1:10, 1:50, 1:75, 1:500**; warna sampai **512**; preset sumbu warna harus terlihat seperti **tombol**.
+6. Android: hilangkan panel **“Salin, Terjemahkan, Pilih semua”** saat teks ditahan di semua tab.
+7. **Lag**: buat **LOD** — zoom jauh petak hanya terlihat (tak dikomputasi), zoom masuk bagian tertentu jadi **“entitas pixel”** yang bisa diwarnai; saat menggeser bagian tampak jadi entitas, yang tak tampak tetap LOD.
+8. Gambar unggah: bilah progres “tak berujung sampai pinggir layar”, pan ke kanan “nabrak”, gambar terpotong.
+9. Pinterest: pencarian “pixel art”/“Monas” hanya satu gambar kosong; ganti lambang perempuan (♀) dengan **logo Pinterest asli**.
+10. Kredit: teks rata tengah seharusnya rata kiri; hapus kalimat penyebut bantuan asisten AI; “Buka situs” rata kanan.
+11. **QA/QC ulang** + sesi tanya-jawab **LLM 7 pertanyaan × 5 ronde** sambil mengemukakan bukti fitur yang bekerja; bug → perbaiki → QA ulang → bukti ke LLM.
+12. **Commit** (author `lpvontop1@gmail.com`), **APK signed**, **installer Windows** diperbarui di release, **README** lebih menarik, **worklog** dilanjutkan.
+
+**Akar masalah & keputusan**
+
+| Gejala | Akar | Keputusan |
+|---|---|---|
+| Windows “0x00” | host 1.0.0 = Kotlin/JVM + peluncur JNI + shim WebView2 COM buatan sendiri + runtime jlink (23 MB) — banyak titik gagal | **Host ditulis ulang di Rust + Tauri 2** (`windows/`): wry/WebView2 resmi, `pw_call` dispatcher (info, vibrate, saveFile, share, copyImage, openExternal, fetchUrl WinHTTP), event `pw-event` flush saat tutup + watchdog 2,5 s, dialog plugin, clipboard gambar. Pemasang NSIS 3,9 MB, bootstrapper WebView2 disematkan, teks Indonesia (`nsis/Indonesian.nsh`) |
+| Inspeksi browser | wry dapat `AreDevToolsEnabled` bawaan | `devtools:false` di `tauri.conf.json` **dan** tanpa fitur cargo `devtools`; `contextmenu` dicegah hanya untuk host native (kecuali `input`/`[data-allow-contextmenu]`); F12, Ctrl+Shift+I/J/C, Ctrl+U dicegah. **Klik kanan kanvas tetap** untuk menggeser (handler game di `input.js`, pencegahan hanya mematikan menu bawaan) |
+| Kanvas Android terpotong + ruang kosong | `<canvas>` adalah *replaced element*: `height:auto` dengan `inset:0` **tidak** meregang (tinggal rasio 300:150 bawaan) | `#game-canvas { height:100% }`; `computeFit` memakai `availH = H − safeBottom − 8` (`safeBottom` = tinggi tray alat) sehingga tampilan “pas” mentok ke palet; setelah zoom baris terakhir bisa didorong ke atas tray |
+| Lag saat mewarnai/geser | renderer lama menggambar ulang grid + mask + **nomor seluruh kanvas** tiap cat | **LOD**: cache viewport (`view`) + dirty-rect; nomor hanya bila petak ≥ 10,5 px dan perkiraan nomor ≤ anggaran (ponsel 4200, desktop 16000; saat interaksi desktop ≤ 4000); grid bila petak ≥ 5; saat cubit/roda/pan di ponsel tanpa nomor; pan = cache digeser + strip terbuka; cat = petaknya saja; palet diperbarui per chip |
+| Timelapse tak tampil / UI bertumpuk saat selesai | `.tl{height:100%}` pada modal + kontrol di luar lipatan; tombol kaki modal 148 px | tata letak fleksibel/grid dengan tinggi dari viewport (`calc(100vh − …)`), potret & lanscape; tombol kaki ≤560 px `flex:0 1 auto` 44 px; konfeti berhenti saat jendela “Selesai” tampil |
+| Pinterest satu gambar kosong | tanpa login halaman pencarian = “cangkang” tanpa pin; parser lama menangkap URL sampel | parser ketat (data `__PWS_DATA__` atau ≥4 URL pin asli), **hanya `https://i.pinimg.com/`**, ≤ 60 pin; tanpa hasil → penjelasan + tombol sumber lain dengan kata yang sama; **logo Pinterest resmi** (Simple Icons, CC0) |
+| Bilah progres meluber / pan kanan “nabrak” | butir `flex` tanpa `min-width:0` di header; grid `auto` | grid `minmax(0,1fr)`, `min-width:0`, tombol aksi tak menyusut |
+| “Salin/Terjemahkan/Pilih semua” | seleksi teks bawaan WebView | `user-select:none` + `-webkit-touch-callout:none` di body (input tetap `text`); `MainActivity`: `isLongClickable=false` + `setOnLongClickListener{true}` |
+
+**Implementasi (berkas utama)**: `www/js/renderer.js` (ditulis ulang), `input.js`, `screens/game.js`, `screens/wizard.js`, `providers.js`, `icons.js`, `bridge.js` (Tauri), `imageproc.js` (RATIOS, MAX_COLORS 512, histogram 12-bit untuk k ≥ 128), `screens/credits.js`, `app.js`, `css/{screens,components,base}.css`; `windows/` (proyek Tauri baru; berkas lama Kotlin/JNI dihapus); `android/…/MainActivity.kt`; `tools/{build-windows,fetch-toolchain,llm-review}.sh`, `tools/{llm_verify,screenshots}.py`; tes baru `tests/test_revision.py` (16 tes) + `tests/test_evidence.py` (6 tes pengumpul bukti).
+
+**Bug yang ditemukan QA otomatis selama revisi → diperbaiki**
+- `Renderer.invalidateOverlay` hilang saat penulisan ulang (“not a function”) → dikembalikan.
+- `<canvas>` `height:auto` (rasio 2:1) → `height:100%` — inilah akar “kanvas terpotong”.
+- Label palet masih “Pilih warna” walau warna terpilih → `updatePaletteLabel()` saat palet dibangun.
+- Tombol kaki modal 148 px & “Bagikan” terpotong → aturan ≤560 px yang benar (dua percobaan CSS salah lebih dulu).
+- Timelapse ponsel: kontrol tersembunyi → tata letak baru; **ResizeObserver loop** di lanscape (tinggi `100%` pada body berukuran-isi) → tinggi dari viewport; statistik 1 kolom di lanscape → 2 kolom.
+- `user-select` terlanjur di luar aturan body; `const compact` salah tempat → dipindah.
+- Skrip build: `grep -q` + `pipefail` (SIGPIPE) memalsukan kegagalan verifikasi → baca `objdump` sekali ke berkas.
+- Tauri bundler di Linux tidak mengunduh NSIS → paket Debian `nsis` + `nsis-common` diekstrak ke `~/toolchain/nsis`; `nsis-3.11.zip` resmi hanya berisi binari Windows.
+- “Custom tauri messages for Indonesian are not translated” → `windows/nsis/Indonesian.nsh` (28 `LangString`, semua kunci 13 string yang dipakai templat tercakup) + `customLanguageFiles`.
+- `tools/llm-review.sh` menafsirkan argumen pertama sebagai ronde **sekaligus** folder keluaran → `shift` setelah folder.
+- Temuan VLM (06:58): pilihan ukuran “2048×2048” terpotong di wizard desktop (638 > 620 px) → `seg--tight` (padding 8 px); nilai “16 warna” pecah baris → `white-space:nowrap`.
+
+**Hasil QA akhir**
+- `pytest tests`: **75 passed** (201,8 s) — menu, store, game, zoom, timelapse, wizard, responsif, smoke (46 langkah + ponsel), revisi 16, bukti 6.
+- Bukti terukur (`tests/test_evidence.py` → `docs/qa/revision-evidence.json`): kanvas 360×640 = stage 56–526, palet 528 → **celah 2 px**, tanpa meluber; LOD 128×128: fit petak 2,75 px → grid/nomor mati, 36 px → hidup, saat cubit nomor mati; pan 80×120 → `viewDirty=false`; **200 cat ≈ 72,1 ms** tanpa gambar-ulang penuh; palet chip sama dipakai lagi, 0 tombol penghapus, `engine.erase` hilang; selesai: konfeti 180 partikel lalu berhenti di jendela, tombol kaki 44 px (batas kanan 138/236/334); timelapse kontrol 478–548 < kaki 564, `scroll = client` (tanpa menggulir); wizard: 9 rasio, 1:75 → 59×59, 508 warna dari 512; preset sumbu = `<button>` ber tepi 2 px, 36 px, `aria-pressed`; Pinterest: path logo `12.017 0C5.396`, 0 pin palsu, 4 tombol alternatif; kredit rata kiri/kanan, tanpa sebutan AI; Tauri (mock): `pw_call:info`, `pw_call:fetchUrl`, `pw_event_reply`; klik kanan dicegah di tombol/kanvas, tidak di input; F12/Ctrl+Shift+I/Ctrl+U dicegah; `devtools:false`.
+- **Sesi LLM 7 pertanyaan × 5 ronde** (`tools/llm-review.sh`, kode + konteks + bukti + daftar tes dilampirkan, 63–121 KB per ronde) lalu **ronde verifikasi** (`tools/llm_verify.py`: kutipan kode bernomor baris + bukti, wajib memutuskan TERBUKTI/BATAL): **15 klaim “BUG PASTI” → 0 bug nyata** (semua positif palsu: nomor baris/konstruk yang tidak ada); model membatalkan 16 klaim sendiri. **3 penguatan diterapkan** + tes regresi: `hexToRgb` masukan tak sah → hitam (bukan NaN), `parsePins` hanya `i.pinimg.com` & ≤ 60 pin & `pick.url` aman, `palCache` ≤ 8. Rincian: `docs/qa/llm-review/{ringkasan,putusan}.md`.
+- **Penilaian VLM ulang** (5 tangkapan): mewarnai desktop 8, zoom masuk 7, Selesai ponsel 8, Timelapse ponsel 8, wizard 6 (→ diperbaiki: chip ukuran & nilai warna; `docs/qa/vlm-revisi.json`).
+
+**Build final 1.0.1**
+- `dist/PixelWarna-1.0.1-android.apk` — 2.909.991 B (2,77 MB); `apksigner verify`: **Signer DN: CN=zdn_gg, OU=PixelWarna, O=zdn_gg, L=Indonesia, C=ID**; versionCode 2; memuat `www/` final.
+- `dist/PixelWarna-1.0.1-windows-x64-setup.exe` — 3.998.592 B (3,81 MiB); NSIS per-pengguna, bahasa Indonesia/Inggris, `embedBootstrapper` WebView2 (diunduh saat build, disematkan); verifikasi statis lolos: impor PE hanya DLL sistem + `WebView2Loader.dll`, subsistem GUI, `.rsrc`, tanpa fitur `devtools`; `pixelwarna.exe` 6,4 MB.
+- Tangkapan layar README (`tools/screenshots.py`, dihasilkan dari aplikasi berjalan): menu, mewarnai desktop, LOD jauh/masuk, wizard sumbu, Selesai & timelapse ponsel, kredit.
+
+**Rilis GitHub (07:15 → 07:30)**
+- Commit author `zdn_gg <lpvontop1@gmail.com>` + `Co-Authored-By: Z CLI <noreply@z.ai>`; pemeriksaan rahasia sebelum commit (token/keystore tidak masuk).
+- Release **v1.0.1**: APK signed + pemasang Windows; catatan rilis v1.0.0 diberi peringatan memakai 1.0.1 (pemasang 1.0.0 bermasalah).
+
+**Keterbatasan jujur (sesi 2)**
+- Sandbox tetap tidak bisa menjalankan Windows/Android: host Rust diverifikasi statis + jembatan diuji dengan mock; **belum dijalankan di perangkat sungguhan**.
+- Pinterest tanpa token memang menolak pencarian (dinding login) → aplikasi jujur menawarkan sumber lain; bukan bug yang bisa “dipaksa”.
+- Pemasang Windows tanpa *code signing* (SmartScreen mengonfirmasi).
+- LLM audit sering mengarang nomor baris; keputusan akhir selalu dari kode asli — model dipakai sebagai pemantik celah, bukan pemutus.

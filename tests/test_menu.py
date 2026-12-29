@@ -12,7 +12,8 @@ def test_menu_has_required_elements(h):
     assert h.page.is_visible('#menu-continue'), 'kartu lanjutkan harus tampil (karya contoh disemai)'
     assert 'Hati kecil' in h.page.inner_text('#menu-continue-name') or 'Jamur' in h.page.inner_text('#menu-continue-name')
     foot = h.page.inner_text('.menu__foot')
-    assert 'v1.0.0' in foot and CRE in foot
+    ver = h.page.evaluate('PW.bridge.version')
+    assert 'v' + ver in foot and CRE in foot
 
 
 def test_navigation_and_settings_modal(h):

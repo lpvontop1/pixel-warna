@@ -187,6 +187,11 @@
 .control__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 .axis { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 700; }
 .axis__arrow { color: var(--ink-3); }
+.axis__presets { display: flex; flex-wrap: wrap; gap: var(--s2); flex: 1 1 100%; margin-top: var(--s1); }
+.axis-preset { min-height: 36px; padding: 0 10px; font-size: var(--fs-sm); gap: 8px; }
+.axis-preset__sw { width: 30px; height: 18px; flex: none; border: 2px solid var(--line); border-radius: 3px; background: linear-gradient(90deg, var(--a), var(--b)); }
+.axis-preset[aria-pressed="true"] { background: var(--ink); color: var(--paper-3); }
+.axis-preset:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .config__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s2); padding: var(--s3) 0 var(--s2); }
 .config__foot .btn--primary { min-width: 220px; }
 .config__summary { flex: 1 1 240px; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.5; }
@@ -194,29 +199,28 @@
 
 /* ── Permainan ──────────────────────────────────────────────────────── */
 .screen--game { padding-top: calc(var(--sat) * 0.5); }
-.screen--game.is-active { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "stage" "palette"; }
-.bar--game { grid-area: bar; }
-.bar__title--game { flex: 0 1 auto; max-width: 32%; }
-.bar__progress { flex: 1 1 80px; min-width: 60px; display: flex; align-items: center; gap: var(--s2); }
-.bar__progress .progress { flex: 1 1 auto; min-width: 50px; height: 10px; }
-.bar__pct { font-weight: 800; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+.screen--game.is-active { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "stage" "palette"; overflow-x: clip; }
+.screen--game.is-active > * { min-width: 0; }   /* kolom grid tidak pernah melebihi layar (progress bar & kanvas tidak meluber ke kanan) */
+.bar--game { grid-area: bar; min-width: 0; }
+.bar__title--game { flex: 0 1 auto; max-width: 32%; min-width: 0; }
+.bar__progress { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--s2); }
+.bar__progress .progress { flex: 1 1 auto; min-width: 24px; height: 10px; }
+.bar__pct { flex: none; font-weight: 800; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; }
 @media (max-width: 640px) { .bar__title--game { display: none; } .bar--game { gap: var(--s1); } }
-@media (max-width: 420px) { .bar__pct { min-width: 36px; } .bar--game .iconbtn { width: 40px; height: 40px; } }
+@media (max-width: 420px) { .bar--game .iconbtn { width: 40px; height: 40px; } .bar__pct { font-size: var(--fs-xs); } }
+@media (max-width: 360px) { .bar--game .iconbtn { width: 36px; height: 36px; } .bar--game { padding-left: max(var(--s2), var(--sal)); padding-right: max(var(--s2), var(--sar)); gap: 4px; } .bar__progress { gap: 4px; } }
 
 .stage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; background: var(--board); border-top: 2px solid var(--line-soft); border-bottom: 2px solid var(--line-soft); touch-action: none; user-select: none; -webkit-user-select: none; }
-#game-canvas { position: absolute; inset: 40px 0 0 0; width: 100%; height: auto; display: block;   /* strip 40px di atas = petunjuk (permanen, kanvas tidak pernah bergeser); height:auto: offset memperkecil kotak */ touch-action: none; cursor: crosshair; outline: none; }
+#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block;   /* kanvas memenuhi stage sampai menyentuh palet; height harus eksplisit (elemen kanvas tidak meregang dengan height:auto — sebelumnya tinggal rasio 2:1 bawaan); tray alat & petunjuk mengambang di atasnya */ touch-action: none; cursor: crosshair; outline: none; }
 .stage--hand #game-canvas, .stage--hand #game-canvas:hover { cursor: grab; }
 .stage--hand.is-panning #game-canvas { cursor: grabbing; }
-.stage--eraser #game-canvas { cursor: cell; }
 .stage__tray { position: absolute; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--paper-3); border: 2px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .stage__tools { left: calc(var(--s2) + var(--sal)); bottom: var(--s3); }
 .stage__zoom { right: calc(var(--s2) + var(--sar)); bottom: var(--s3); }
 .stage__zoomval { font-size: var(--fs-xs); font-weight: 800; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; padding: 0 2px; }
-.stage__tip { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: var(--s2); max-width: calc(100% - 24px); padding: 4px 12px; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); background: var(--paper-3); border: 2px solid var(--line-soft); border-radius: var(--radius); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: pw-fade 300ms ease-out; }
+.stage__tip { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: var(--s2); max-width: calc(100% - 24px); padding: 4px 12px; transition: opacity 240ms ease-out; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-2); background: var(--paper-3); border: 2px solid var(--line-soft); border-radius: var(--radius); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: pw-fade 300ms ease-out; }
 @media (max-width: 640px) { .stage__zoomval { display: none; } .stage__tray .tool { width: 40px; height: 40px; } }
-@media (max-width: 640px) and (orientation: portrait) { #game-canvas { bottom: 64px; } }   /* tray alat & zoom di bawah kanvas, bukan menimpa baris terakhir */
-.stage__tip--dim { opacity: .55; }
-@media (orientation: landscape) and (max-height: 540px) { #game-canvas { top: 36px; } }
+.stage__tip--out { opacity: 0; }
 @media (orientation: landscape) and (max-height: 540px) { .palette__label { white-space: normal; overflow: visible; font-size: 12px; line-height: 1.2; } }
 @media (max-width: 360px) { .stage__tray .tool { width: 36px; height: 36px; } .stage__tray { gap: 3px; padding: 3px; } }
 
@@ -241,6 +245,7 @@
 .chip[aria-checked="true"], .chip.is-active { transform: translateY(-3px); box-shadow: 0 5px 0 var(--line); outline: 3px solid var(--ink); outline-offset: 1px; }
 .chip__left { position: absolute; right: 4px; bottom: 2px; font-size: 12px; font-weight: 800; opacity: 0.9; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; text-shadow: 0 0 2px rgba(255,255,255,.35); }
 .chip--3 { font-size: 12px; } .chip--4 { font-size: 9px; }
+.chip[hidden] { display: none; }   /* warna selesai yang disembunyikan */
 .chip--done { opacity: 0.42; }
 .chip--done .chip__num { visibility: hidden; }
 .chip--done[aria-checked="true"] { opacity: 1; }
@@ -264,9 +269,9 @@
 .credit-list { display: flex; flex-direction: column; }
 .credit-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 2px solid var(--line-soft); font-size: var(--fs-sm); }
 .credit-row:last-child { border-bottom: 0; }
-.credit-row__name { font-weight: 800; } .credit-row__role { color: var(--ink-2); text-align: right; }
-.credit-row__links { display: flex; gap: var(--s2); margin-top: 2px; } .credit-row__links a { color: var(--accent); font-weight: 700; text-decoration: none; }
-.credits__foot { text-align: center; font-size: var(--fs-xs); color: var(--ink-3); padding: var(--s2) 0 var(--s4); line-height: 1.6; }
+.credit-row__name { font-weight: 800; } .credit-row__role { color: var(--ink-2); text-align: left; }
+.credit-row__links { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s1) var(--s2); margin-top: 2px; text-align: right; } .credit-row__links a { color: var(--accent); font-weight: 700; text-decoration: none; white-space: nowrap; } .credit-row__links a:hover { text-decoration: underline; }
+.credits__foot { text-align: left; font-size: var(--fs-xs); color: var(--ink-3); padding: var(--s2) 0 var(--s4); line-height: 1.6; }
 .credits__foot strong { color: var(--ink-2); }
 
 /* ── Pengaturan ─────────────────────────────────────────────────────── */
@@ -288,9 +293,9 @@
 .status-row--ok { border-color: var(--ok); } .status-row--fail { border-color: var(--danger); }
 
 /* ── Timelapse & selesai ────────────────────────────────────────────── */
-.tl { display: flex; flex-direction: column; gap: var(--s3); }
+.tl { display: flex; flex-direction: column; gap: var(--s3); min-height: 0; }
 .tl__tabs { align-self: center; }
-.tl__wrap { position: relative; display: grid; place-items: center; overflow: hidden; min-height: 220px; max-height: 58vh; background: var(--board); border: 2px solid var(--line); border-radius: 3px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tl__wrap { position: relative; display: grid; place-items: center; overflow: hidden; height: min(52vh, 460px); min-height: 200px; min-width: 0; background: var(--board); border: 2px solid var(--line); border-radius: 3px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tl__wrap canvas { max-width: 100%; max-height: 58vh; image-rendering: pixelated; display: block; }
 .tl__split { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--mark); pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
 .tl__knob { position: absolute; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 3px; background: var(--mark); border: 2px solid var(--line); box-shadow: var(--shadow); pointer-events: none; display: grid; place-items: center; }
@@ -298,17 +303,70 @@
 .tl__badge { position: absolute; left: 8px; top: 8px; pointer-events: none; }
 .tl__controls { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .tl__controls .btn { flex: none; }
+/* Ponsel: badan modal mengambil sisa ruang; tombol kaki ukuran alami (1–2 tombol memenuhi baris,
+   ≥3 tombol mengalir ke baris berikutnya) — tidak pernah membengkak/terpotong. */
+@media (max-width: 560px) {
+  .modal__body { flex: 1 1 auto; padding: var(--s3); padding-bottom: var(--s4); }
+  .modal__head { padding: var(--s2) var(--s2) var(--s2) var(--s3); }
+  .modal__foot { flex-wrap: wrap; padding: var(--s2) var(--s3); }
+  .modal__foot > .btn { flex: 0 1 auto; min-height: 44px; }
+  .modal__foot > .btn--sm { padding: 0 8px; }
+  .modal__foot > .btn:first-child:nth-last-child(-n+2), .modal__foot > .btn:nth-last-child(-n+2) { flex: 1 1 0; min-width: 0; }
+}
+/* Ponsel kecil: timelapse & jendela "Selesai" ringkas agar kontrol tidak tertutup kaki modal */
+@media (max-width: 480px) {
+  .tl { gap: var(--s2); height: 100%; }   /* ponsel: area timelapse memanjang memakai sisa ruang, kontrol tetap terlihat */
+  .tl__tabs { align-self: stretch; }
+  .tl__tabs .seg__opt { flex: 1 1 auto; justify-content: center; min-height: 34px; }
+  .tl__wrap { flex: 1 1 0; height: auto; min-height: min(36vh, 300px); }   /* basis 0: ukuran tidak mengikuti isi → tanpa uliran ResizeObserver */
+  .tl__controls { gap: var(--s1) var(--s2); }
+  .tl__controls .btn { min-height: 36px; }
+  .tl__speed-row { flex: 1 1 100%; }
+  .tl__time { margin-left: 0; }
+  .tl__seek { height: 24px; }
+  .done-hero { min-height: 120px; max-height: 30vh; }
+  .done-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .done-stat { padding: var(--s2); }
+  .done-stat b { font-size: var(--fs-lg); }
+}
 .tl__speed-row { display: flex; align-items: center; gap: var(--s2); flex: 1 1 240px; min-width: 0; }
 .tl__speed { flex: 1 1 auto; min-width: 0; }
 .tl__speed-label { font-size: var(--fs-xs); font-weight: 800; color: var(--ink-2); white-space: nowrap; }
 .tl__time { font-size: var(--fs-xs); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink-3); margin-left: auto; white-space: nowrap; }
 .tl__seek { width: 100%; cursor: pointer; }
+/* Ponsel mendatar (layar pendek): gambar di kiri, kontrol di kanan — semuanya terlihat tanpa menggulir */
+@media (orientation: landscape) and (max-height: 540px) {
+  /* tinggi gambar dihitung dari tinggi viewport (bukan 100% dari badan modal yang ukurannya
+     mengikuti isi — itu membuat uliran ResizeObserver): kepala 72 + kaki 70 + gulir 30 + tab 42 + jarak */
+  .tl { height: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 240px); grid-template-rows: 42px auto 30px; grid-template-areas: "wrap tabs" "wrap controls" "seek seek"; gap: var(--s2) var(--s3); align-items: start; }
+  .tl__wrap { grid-area: wrap; height: max(100px, calc(100vh - 262px)); min-height: 0; align-self: stretch; }
+  .tl__tabs { grid-area: tabs; }
+  .tl__controls { grid-area: controls; flex-wrap: wrap; align-content: flex-start; gap: var(--s1); }
+  .tl__controls .btn { flex: 1 1 auto; min-height: 36px; }
+  .tl__controls .tl__speed-row { flex: 1 1 auto; }
+  .tl__time { margin-left: 0; }
+  .tl__seek { grid-area: seek; align-self: center; }
+}
+/* Layar sangat pendek (≤400px): bilah geser timelapse disembunyikan agar tombol putar & kecepatan tetap terlihat */
+@media (orientation: landscape) and (max-height: 400px) {
+  .tl { grid-template-rows: 42px auto; grid-template-areas: "wrap tabs" "wrap controls"; }
+  .tl__seek { display: none; }
+  .tl__wrap { height: max(88px, calc(100vh - 232px)); }
+}
 .done-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--s3); }
 .done-stat { display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); border: 2px solid var(--line); border-radius: var(--radius); background: var(--paper-2); }
 .done-stat b { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.1; }
 .done-stat span { font-size: var(--fs-xs); color: var(--ink-3); font-weight: 700; }
 .done-hero { display: grid; place-items: center; background: var(--board); border: 2px solid var(--line); border-radius: 3px; min-height: 200px; max-height: 40vh; overflow: hidden; }
 .done-hero canvas { max-width: 100%; max-height: 40vh; image-rendering: pixelated; display: block; }
+/* Ponsel mendatar (layar pendek): gambar & statistik berdampingan agar jendela "Selesai" tidak perlu digulir */
+@media (orientation: landscape) and (max-height: 540px) {
+  .modal .col:has(> .done-hero) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 240px); gap: var(--s3); align-items: center; }
+  .done-hero { min-height: 0; max-height: none; align-self: stretch; }
+  .done-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .done-stat { padding: var(--s2); }
+  .modal__body { padding-bottom: var(--s4); }
+}
 
 /* ── Menu pop-up ────────────────────────────────────────────────────── */
 .popmenu-backdrop { position: fixed; inset: 0; z-index: 69; }

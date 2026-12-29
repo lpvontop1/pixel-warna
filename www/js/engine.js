@@ -78,19 +78,6 @@
       return { ok: true, state: 'painted', completed };
     },
 
-    /** Menghapus warna satu petak. urutan (order) dipertahankan agar timelapse tetap konsisten. */
-    erase(p, idx) {
-      if (!(idx >= 0 && idx < p.cells.length)) return false;
-      const c = p.cells[idx];
-      if (!c) return false;
-      p.painted--;
-      if (p.remaining) p.remaining[p.targets[idx]]++;
-      p.cells[idx] = 0;
-      p.completedAt = null;
-      p.updatedAt = Date.now();
-      return true;
-    },
-
     progress(p) {
       const total = p.total || 1;
       const frac = U.clamp(p.painted / total, 0, 1);

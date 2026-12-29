@@ -100,11 +100,16 @@ def test_smoke_end_to_end(h):
 
     # selesaikan seluruh karya: warna demi warna lewat hook kuas
     h.page.evaluate('''() => { const G = PW.screens.game, p = G.renderer().project; const colors = []; for (let i = 0; i < p.targets.length; i++) if (p.targets[i] && !colors.includes(p.targets[i])) colors.push(p.targets[i]); colors.sort((a, b) => a - b).forEach((c) => { G.selectColor(c, false); for (let i = 0; i < p.targets.length; i++) if (p.targets[i] === c && !p.cells[i]) G.paintCell(i); }); }''')
-    h.page.wait_for_selector('.modal__title:has-text("Selesai")', timeout=6000)   # muncul 0,7 dtk setelah konfeti dimulai
-    step('100%: modal Selesai muncul', h.page.is_visible('.modal__title:has-text("Selesai")'), st(h)['painted'])
-    h.page.wait_for_timeout(250)
-    fx = h.page.evaluate('PW.FX.debug()')
+    fx = {}
+    for _ in range(12):   # konfeti dimulai segera setelah cat terakhir (sebelum jendela "Selesai" 0,75 dtk)
+        fx = h.page.evaluate('PW.FX.debug()')
+        if fx['running'] and fx['n'] > 50: break
+        h.page.wait_for_timeout(50)
     step('100%: konfeti berjalan', fx['running'] and fx['n'] > 50, fx)
+    h.page.wait_for_selector('.modal__title:has-text("Selesai")', timeout=6000)   # muncul 0,75 dtk setelah konfeti dimulai
+    step('100%: modal Selesai muncul', h.page.is_visible('.modal__title:has-text("Selesai")'), st(h)['painted'])
+    fx = h.page.evaluate('PW.FX.debug()')
+    step('100%: konfeti berhenti, tidak menimpa jendela', fx['running'] is False and fx['n'] == 0, fx)
     step('100%: persen 100', h.page.inner_text('#game-progress-text').strip().startswith('100%'), h.page.inner_text('#game-progress-text'))
 
     # timelapse dari modal + kecepatan

@@ -41,6 +41,20 @@
     forget(id) { dirty.delete(id); clearTimeout(timers.get(id)); timers.delete(id); }
   });
   const flushSoon = U.debounce(() => persist.flush(), 250);
+  // Di aplikasi (Android/Windows) menu konteks browser & pintasan alat pengembang dimatikan —
+  // tidak ada "Inspect"/"Simpan sebagai". Klik kanan game (geser dengan tombol kanan) tetap jalan:
+  // kanvas mencegah menu sendiri; kolom isian & elemen bertanda data-allow-contextmenu tetap boleh menu.
+  U.on(document, 'contextmenu', (e) => {
+    if (PW.bridge.platform() === 'web') return;
+    const t = e.target;
+    if (t && t.closest && t.closest('input, textarea, [contenteditable="true"], [contenteditable=""], [data-allow-contextmenu]')) return;
+    e.preventDefault();
+  });
+  U.on(window, 'keydown', (e) => {
+    if (PW.bridge.platform() === 'web') return;
+    const k = (e.key || '').toUpperCase();
+    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) || (e.ctrlKey && !e.shiftKey && k === 'U')) e.preventDefault();
+  }, true);
   U.on(document, 'visibilitychange', () => { if (document.hidden) flushSoon.flush(); });
   U.on(window, 'pagehide', () => persist.flush());
   U.on(window, 'beforeunload', () => persist.flush());

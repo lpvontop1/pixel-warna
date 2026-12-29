@@ -9,6 +9,7 @@
   const PW = (window.PW = window.PW || {});
   const U = PW.util;
   const UA = 'PixelWarna/1.0 (color-by-number game; contact: zdn_gg)';
+  const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
   const MAX_RESPONSE = 40 * 1024 * 1024;   // batas respons (aplikasi memproses ≤25 MB)
   const BUILTIN_PROXIES = [
     { id: 'allorigins', name: 'allorigins.win', url: 'https://api.allorigins.win/raw?url={url}' },
@@ -105,6 +106,7 @@
   const asBlob = (b, type) => new Blob([b], { type: type || 'application/octet-stream' });
   function failMessage(e, what) {
     if (e instanceof NetError) {
+      if (e.signedOut) return e.message;
       if (e.status === 429) return 'Layanan membatasi jumlah permintaan (' + (what || 'sumber') + '). Tunggu sebentar lalu coba lagi.';
       if (e.status === 401 || e.status === 403) return 'Kunci API ditolak. Periksa kunci di Pengaturan → Layanan online.';
       if (e.status === 404) return 'Layanan tidak mengenal permintaan ini (' + (what || '') + ').';
@@ -183,56 +185,64 @@
   };
 
   // ── Pinterest ────────────────────────────────────────────────────────
+  // Catatan: tanpa login, halaman pencarian Pinterest hanya menampilkan dinding "masuk"
+  // (tanpa pin) dan titik API internal membalas 403. Pencarian lewat API v5 resmi perlu token
+  // pemain (Pengaturan → Layanan online). Tanpa token, hasil "kosong karena belum masuk"
+  // ditandai supaya antarmuka menawarkan jalan lain (bukan satu gambar sampah).
   function parsePins(html) {
     const found = new Map();
-    const add = (pin) => { if (pin && pin.id && !found.has(pin.id)) found.set(pin.id, pin); };
+    // hanya gambar pin dari domain Pinterest sendiri, dan jumlahnya dibatai (data JSON bisa sangat besar)
+    const add = (pin) => { if (found.size >= 60 || !pin || !pin.id || !/^https:\/\/i\.pinimg\.com\//.test(pin.url || '') || found.has(pin.id)) return; found.set(pin.id, pin); };
     const m = html.match(/<script id="__PWS_DATA__"[^>]*>([\s\S]*?)<\/script>/);
     let parsed = null;
     if (m) { try { parsed = JSON.parse(m[1]); } catch (e) { parsed = null; } }
     const walk = (node, depth) => {
       if (!node || typeof node !== 'object' || depth > 24) return;
       if (Array.isArray(node)) { for (const n of node) walk(n, depth + 1); return; }
-      if (node.images && typeof node.images === 'object' && node.id && typeof node.id === 'string') {
-        const pick = node.images.orig || node.images['736x'] || node.images['564x'] || node.images['474x'] || node.images['400x300'] || node.images['150x150'];
-        if (pick && pick.url) add({ id: node.id, title: node.title || node.description || node.grid_title || '', link: node.link, url: pick.url.replace(/\/(\d+)x\//, '/736x/'), w: pick.width, h: pick.height });
+      if (node.images && typeof node.images === 'object' && node.id && typeof node.id === 'string' && node.images.orig) {
+        const pick = node.images.orig || node.images['736x'] || node.images['564x'] || node.images['474x'];
+        if (pick && pick.url) add({ id: node.id, title: node.title || node.description || node.grid_title || '', link: node.link, url: String(pick.url || '').replace(/\/(\d+)x\//, '/736x/'), w: pick.width, h: pick.height });
       }
       for (const k in node) walk(node[k], depth + 1);
     };
     if (parsed) walk(parsed, 0);
+    // cadangan: URL gambar pin yang benar-benar dipakai sebagai pin (harus banyak — dinding login
+    // hanya memuat 1 gambar hiasan, yang tidak boleh dihitung sebagai hasil)
     if (!found.size) {
-      // cadangan: temukan URL gambar langsung
-      const re = /https:\/\/i\.pinimg\.com\/(?:\d+x|originals)\/[a-f0-9\/]+\.(?:jpg|jpeg|png|webp)/g;
+      const re = /https:\/\/i\.pinimg\.com\/(?:\d+x|originals|236x|564x|736x)\/[a-f0-9\/]+\.(?:jpg|jpeg|png|webp)/g;
       const seen = new Set();
-      let mm;
-      while ((mm = re.exec(html)) && found.size < 60) {
+      let mm; const list = [];
+      while ((mm = re.exec(html)) && list.length < 120) {
         if (seen.has(mm[0])) continue;
-        seen.add(mm[0]);
-        add({ id: 'url' + seen.size, title: '', url: mm[0].replace(/\/(\d+)x\//, '/736x/').replace('/originals/', '/736x/') });
+        seen.add(mm[0]); list.push(mm[0].replace(/\/(\d+)x\//, '/736x/').replace('/originals/', '/736x/'));
       }
+      if (list.length >= 4) list.forEach((url, i) => add({ id: 'url' + i, title: '', url }));
     }
     return Array.from(found.values());
   }
   const pinterest = {
     id: 'pinterest', name: 'Pinterest', icon: 'pin', kind: 'online',
-    desc: 'Ilustrasi, pixel art, lukisan dari pin. Kadang menolak aplikasi pihak ketiga — bila gagal, coba sumber lain.',
+    desc: 'Ilustrasi, pixel art, dan lukisan dari pin. Pencarian tanpa token dibatasi Pinterest (perlu masuk) — tekan tombol kunci untuk informasi.',
     async search(q, o) {
       o = o || {};
       const page = (o.page || 0) + 1;
       const S = PW.settings.get();
       if (S.pinterestToken) {
-        try {
-          const { data } = await json('https://api.pinterest.com/v5/search/pins?' + new URLSearchParams({ query: q, page_size: 25 }).toString(), { headers: { Authorization: 'Bearer ' + S.pinterestToken, Accept: 'application/json' }, noProxy: true, timeout: 20000 });
-          const items = ((data && data.items) || []).map((r) => ({ id: 'pt' + r.id, title: (r.title || r.description || '').slice(0, 90), author: (r.pin_description && r.board_owner) || '', license: 'Pin Pinterest', thumb: (r.images && (r.images['150x150'] || {}).url) || '', url: (r.images && ((r.images['1200x'] || r.images['736x'] || r.images['600x'] || r.images['150x150']) || {}).url) || '', pageUrl: 'https://www.pinterest.com/pin/' + r.id + '/', provider: 'pinterest' })).filter((i) => i.url);
-          if (items.length) return { items, more: data.bookmark != null };
-        } catch (e) { /* jatuh ke mode halaman publik */ }
+        const { data } = await json('https://api.pinterest.com/v5/search/pins?' + new URLSearchParams({ query: q, page_size: 25 }).toString(), { headers: { Authorization: 'Bearer ' + S.pinterestToken, Accept: 'application/json' }, noProxy: true, timeout: 20000 });
+        const items = ((data && data.items) || []).map((r) => ({ id: 'pt' + r.id, title: (r.title || r.description || '').slice(0, 90), author: (r.pin_description && r.board_owner) || '', license: 'Pin Pinterest', thumb: (r.images && (r.images['150x150'] || {}).url) || '', url: (r.images && ((r.images['1200x'] || r.images['736x'] || r.images['600x'] || r.images['150x150']) || {}).url) || '', pageUrl: 'https://www.pinterest.com/pin/' + r.id + '/', provider: 'pinterest' })).filter((i) => i.url);
+        return { items, more: data && data.bookmark != null };
       }
-      const { text: html, via } = await text('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(q) + '&rs=typed&page=' + page, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', Accept: 'text/html' }, timeout: 30000 });
+      const { text: html, via } = await text('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(q) + '&rs=typed&page=' + page, { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' }, timeout: 30000 });
       const pins = parsePins(html);
-      const items = pins.map((p) => ({ id: 'p' + p.id, title: U.stripHtml(p.title || '').slice(0, 90), author: '', license: 'Pin Pinterest', thumb: p.url.replace(/\/\d+x\//, '/236x/'), url: p.url, pageUrl: p.link ? null : 'https://www.pinterest.com/pin/' + String(p.id).replace(/^p/, '') + '/', width: p.w, height: p.h, provider: 'pinterest' }));
+      if (!pins.length) {
+        // tanpa login halaman pencarian hanya "cangkang" tanpa pin → penanda agar wizard menawarkan sumber lain
+        throw Object.assign(new NetError('Pinterest hanya menampilkan hasil pencarian bagi pengguna yang sudah masuk. Isi token API di Pengaturan → Layanan online, atau cari kata yang sama di sumber lain.'), { signedOut: true, via });
+      }
+      const items = pins.map((p) => ({ id: 'p' + p.id, title: U.stripHtml(p.title || '').slice(0, 90), author: '', license: 'Pin Pinterest', thumb: p.url.replace(/\/\d+x\//, '/236x/'), url: p.url, pageUrl: p.link || 'https://www.pinterest.com/pin/' + String(p.id).replace(/^p/, '') + '/', width: p.w, height: p.h, provider: 'pinterest' }));
       return { items, more: items.length >= 10, via };
     },
     async load(item) {
-      const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', Referer: 'https://www.pinterest.com/' };
+      const headers = { 'User-Agent': BROWSER_UA, Referer: 'https://www.pinterest.com/' };
       const r = await bytes(item.url, { headers });
       return { blob: asBlob(r.bytes, r.type || 'image/jpeg'), via: r.via };
     }
@@ -252,7 +262,7 @@
           if (p.id === 'unsplash' && !PW.settings.get().unsplashKey) { row.note = 'perlu access key'; row.state = 'key'; }
           else if (p.id === 'pinterest' && !PW.bridge.isNative() && !PW.settings.get().customProxy) { row.note = 'di web butuh proxy'; row.state = 'warn'; }
           else { const r = await p.search('pixel art', { page: 0 }); row.ok = !!(r.items && r.items.length); row.note = r.items.length + ' hasil' + (r.via ? ' via ' + r.via : ''); }
-        } catch (e) { row.note = failMessage(e, p.name); }
+        } catch (e) { row.note = failMessage(e, p.name); if (e && e.signedOut) row.state = 'key'; }
         row.ms = Date.now() - t0;
         out.push(row);
       }

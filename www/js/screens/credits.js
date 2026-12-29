@@ -24,17 +24,17 @@
       U.el('div', null, [
         U.el('div.small.faint', { text: 'Game ini dibuat oleh' }),
         U.el('h2.maker__title', { text: 'zdn_gg' }),
-        U.el('div.maker__sub', { text: 'Desain, kode, pixel art, dan QC — dikerjakan dengan bantuan asisten AI z.ai (GLM).' })
+        U.el('div.maker__sub', { text: 'Desain, kode, pixel art, dan uji coba — dibuat dan dirawat sendiri.' })
       ])
     ]);
     const stack = U.el('div.card', null, [
       U.el('h3.section-title', { html: PW.icons.markup('code'), text: 'Teknologi' }),
-      U.el('p.small.muted', { text: 'Mesin permainan ditulis dalam HTML, CSS, dan JavaScript modular, lalu dibungkus Kotlin yang menyediakan WebView layar penuh.' }),
+      U.el('p.small.muted', { text: 'Mesin permainan ditulis dalam HTML, CSS, dan JavaScript modular, lalu dibungkus Kotlin (Android) dan Rust + Tauri (Windows) yang menyediakan WebView layar penuh.' }),
       U.el('hr.divider'),
       row('HTML5 Canvas + IndexedDB', 'Kanvas mewarnai dan penyimpanan internal'),
-      row('Kotlin · Android WebView', 'Bungkus Android 8.0 ke atas, fullscreen + jembatan JS'),
-      row('Kotlin/JVM · WebView2', 'Bungkus Windows 11 (Microsoft Edge WebView2)'),
-      row('Zig (mingw) + NSIS', 'Shim WebView2 dan installer Windows')
+      row('Kotlin · Android WebView', 'Bungkus Android 8.0 ke atas, layar penuh + jembatan JS'),
+      row('Rust · Tauri 2', 'Bungkus Windows 11: WebView2, penyimpanan, jembatan JS', [link('https://tauri.app', 'Buka situs')]),
+      row('NSIS', 'Pemasang Windows (per pengguna)', [link('https://nsis.sourceforge.io', 'Buka situs')])
     ]);
     const src = U.el('div.card', null, [
       U.el('h3.section-title', { html: PW.icons.markup('image'), text: 'Sumber gambar & hak cipta' }),
@@ -50,8 +50,8 @@
       U.el('hr.divider'),
       row('Pixelify Sans — Stefie Justprince', 'SIL Open Font License 1.1', [link('https://fonts.google.com/specimen/Pixelify+Sans', 'Lihat')]),
       row('Nunito — Vernon Adams, Cyreal', 'SIL Open Font License 1.1', [link('https://fonts.google.com/specimen/Nunito', 'Lihat')]),
-      row('Java Native Access (JNA)', 'LGPL / Apache 2.0 — dipakai host Windows', [link('https://github.com/java-native-access/jna', 'Lihat')]),
-      row('WebView2 SDK', 'Microsoft, lisensi MIT — loader resmi')
+      row('WebView2 SDK', 'Microsoft, lisensi MIT — loader resmi untuk Tauri'),
+      row('Logo layanan (Simple Icons)', 'CC0 1.0 — merek milik pemiliknya masing-masing', [link('https://simpleicons.org', 'Buka situs')])
     ]);
     const thanks = U.el('div.card', null, [
       U.el('h3.section-title', { html: PW.icons.markup('heart'), text: 'Terima kasih' }),

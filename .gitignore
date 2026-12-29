@@ -23,3 +23,9 @@ node_modules/
 # hasil build native yang disalin untuk inspeksi
 windows/native/PixelWarna.exe
 windows/native/pwwebview2.dll
+# Tauri (Windows): target cargo lokal & log build
+windows/target/
+# hasil verifikasi
+build/win-tauri/
+# Tauri: skema kemampuan yang dibangun otomatis oleh CLI
+windows/gen/

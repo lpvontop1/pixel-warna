@@ -1,0 +1,12 @@
+{
+  "name": "pixelwarna-windows",
+  "private": true,
+  "version": "1.0.1",
+  "description": "PixelWarna untuk Windows — host Tauri 2 (Rust)",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

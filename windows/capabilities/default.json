@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Hak minimum antarmuka PixelWarna: mendengar event host (flush saat tutup). Semua fitur lain lewat perintah aplikasi sendiri.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

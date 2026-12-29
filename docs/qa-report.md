@@ -1,6 +1,49 @@
-# Laporan QA — PixelWarna 1.0.0
+# Laporan QA — PixelWarna 1.0.1 (revisi) + 1.0.0
 
-> Dibuat otomatis dari sesi QA. Penulis: zdn_gg
+> Diperbarui 2026-12-30 07:15. Penulis: zdn_gg — angka di bawah berasal dari suite otomatis dan pengukuran langsung.
+
+## 0. Revisi 1.0.1 — QA ulang (Sesi 2)
+
+### 0.1 Suite web
+```
+75 passed in 201.77s
+menu · store · game · zoom · timelapse · wizard · responsif · smoke (46 langkah + ponsel) · revisi 16 · bukti 6
+```
+Seluruh suite dijalankan **setelah** perubahan terakhir pada `www/` (termasuk penguatan hasil audit LLM dan perbaikan temuan VLM).
+
+### 0.2 Bukti terukur fitur revisi (`tests/test_evidence.py` → `docs/qa/revision-evidence.json`)
+| Butir | Ukuran |
+|---|---|
+| Kanvas Android (360×640) | stage [0, 56, 360, 528] · kanvas [0, 58, 360, 526] · palet mulai y=528 px → **celah 2 px**; meluber horizontal: False; bilah progres kanan 224 px < tombol aksi kiri 228 px |
+| LOD (128×128, ponsel) | fit petak 2.75 px → grid=False, nomor=False; zoom masuk 36 px → grid=True, nomor=True; saat cubit nomor=False |
+| Geser & mewarnai | pan 80×120 px → viewDirty=False, dirty=0 (cache digeser); 200 cat → painted 200, viewDirty=False, ≈72.1 ms (termasuk 40 ms tunggu) |
+| Palet & penghapus | chip sama dipakai lagi: True (9 chip); tombol penghapus: 0; engine.erase: undefined |
+| Selesai 100% (360×640) | konfeti 180 partikel berjalan → berhenti saat jendela: running=False; tombol kaki: Timelapse 44 px (kanan 138), Simpan 44 px (kanan 236), Bagikan 44 px (kanan 334) |
+| Timelapse (360×640) | kontrol y 478–548 < kaki modal 564; body scroll=488 = client=488 (tanpa menggulir); teks “39 / 131 petak (30%)” |
+| Wizard | rasio 9: 1:1, 1:10, 1:50, 1:75, 1:100, 1:250, 1:500, 1:1.000, 1:10.000; 1:75 → 59×59; slider max 23 → 508 warna dari 512 diminta (0.0 s cache); preset sumbu: BUTTON tinggi 36 px, tepi 2px, aria-pressed; sumbu aktif ['#2a6fdb', '#e8552f'] |
+| Pinterest | logo path “12.017 0C5.396…” fill currentColor, tanpa lingkaran; permintaan nyata: https://www.pinterest.com/search/pins/?q=pixel%20art&rs=typed&page=1; pin palsu: 0; penjelasan “Pinterest perlu token API”; tombol: Cari di Wikimedia Commons, Cari di Openverse, Buka Pengaturan, Buka Pinterest di browser → “Cari di Openverse” |
+| Kredit & seleksi | peran rata left, tautan rata right, kaki rata left; sebutan AI dihapus: True; “Rust · Tauri 2”: True; body user-select: none |
+| Windows (Tauri, mock `window.__TAURI__`) | platform “windows” → info host 9.9.9/zdn_gg; invoke: pw_call:info, pw_call:fetchUrl, pw_event_reply; klik kanan dicegah: {'tombol': True, 'kanvas': True, 'input': False}; pintasan: F12=true, Ctrl+Shift+I=true, Ctrl+U=true |
+| Statis | devtools config=False, fitur cargo devtools=False, capabilities=['core:default'], Android long-click nonaktif=True, versi 1.0.1/1.0.1/1.0.1 |
+
+### 0.3 Sesi audit LLM — 7 pertanyaan × 5 ronde + ronde verifikasi berbukti
+- Audit (`tools/llm-review.sh`): kode sumber lengkap + ringkasan revisi + bukti terukur + daftar tes dilampirkan (63–121 KB per ronde). Jawaban: `docs/qa/llm-review/r1..r5.json`.
+- Verifikasi (`tools/llm_verify.py`): setiap klaim diperiksa model yang sama dengan **kutipan kode asli bernomor baris** + bukti terukur, wajib memutuskan TERBUKTI/BATAL → `r1..r5-verify.json`.
+- Putusan: **15 klaim “BUG PASTI” → 0 bug nyata** (positif palsu; nomor baris/konstruk yang tidak ada); 16 klaim dibatalkan model sendiri. **3 penguatan diterapkan** + tes regresi: `hexToRgb` masukan tak sah → hitam, `parsePins` hanya `i.pinimg.com` & ≤ 60 pin, `palCache` ≤ 8. Rincian: `docs/qa/llm-review/ringkasan.md`, `putusan.md`.
+- Pelajaran: LLM berguna sebagai pemantik celah, bukan pemutus — nomor baris sering dikarang; keputusan selalu dari kode asli.
+
+### 0.4 Penilaian ulang VLM (5 tangkapan revisi) — `docs/qa/vlm-revisi.json`
+Mewarnai desktop **8** · zoom masuk **7** · Selesai ponsel **8** · Timelapse ponsel **8** · wizard **6** → diperbaiki (chip “2048×2048” terpotong, nilai “16 warna” pecah baris) + tes regresi `test_wizard_size_chips_fit_and_value_on_one_line`.
+
+### 0.5 Build & verifikasi
+- `PixelWarna-1.0.1-android.apk` 2.909.991 B — `apksigner`: v2, **Signer DN: CN=zdn_gg, OU=PixelWarna, O=zdn_gg, L=Indonesia, C=ID**; versionCode 2; `www/` di dalam APK identik (md5) dengan sumber.
+- `PixelWarna-1.0.1-windows-x64-setup.exe` 3.998.592 B — NSIS `embedBootstrapper` WebView2, `Indonesian.nsh` (13/13 string templat tercakup); verifikasi statis `pixelwarna.exe`: impor hanya DLL sistem + `WebView2Loader.dll`, subsistem GUI, `.rsrc`, tanpa `devtools`.
+- Keterbatasan: Windows/Android **belum dijalankan di perangkat sungguhan** (mock + statis); pemasang tanpa *code signing*; Pinterest tanpa token memang menolak pencarian.
+
+---
+
+# Laporan QA 1.0.0 (arsip sesi 1)
+
 
 ## 1. Suite web (pytest + Playwright/Chromium 1200)
 ```
@@ -11,7 +54,7 @@ menu 6 · store 7 · game 11 · zoom 2 · timelapse 2 · wizard 11 · responsif 
 ## 2. Smoke test (46 langkah, `tests/test_smoke.py`)
 boot → menu → kredit → pengaturan → highlight nomor 3 → salah warna → drag 5 petak → persen → auto-next → zoom → geser → reset → 100% (konfeti + modal) → timelapse (putar/8×/bandingkan) → simpan PNG → bagikan → galeri → ekspor/impor .pxw → wizard (unggah→konfigurasi→main) → online → persistensi setelah muat ulang. Ponsel: sentuh mewarnai, cubit zoom.
 
-## 3. Uji host Kotlin Windows (`tools/test-windows-host.sh`)
+## 3. Uji host Kotlin Windows (`tools/test-windows-host.sh`) — *arsip 1.0.0; host Kotlin diganti Rust + Tauri 2 pada 1.0.1*
 25/25 di JDK penuh dan di runtime jlink dengan daftar modul yang sama dengan payload Windows.
 
 ## 4. Penilaian UI/UX — skill VLM (z-ai vision)

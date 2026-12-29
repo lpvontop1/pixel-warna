@@ -2,10 +2,10 @@
    PixelWarna — bridge.js
    Satu API untuk tiga host:
      android → Kotlin @JavascriptInterface "AndroidHost"
-     windows → Kotlin/JVM + WebView2 lewat window.chrome.webview.postMessage
+     windows → host Rust (Tauri 2) lewat window.__TAURI__.core.invoke('pw_call')
      web     → fallback (unduhan, Web Share API, navigator.vibrate)
    Semua panggilan mengembalikan Promise; hasil dari host masuk lewat
-   PW.bridge._nativeResult(id, json) (Android) atau event 'message' (Windows).
+   PW.bridge._nativeResult(id, json) (Android) atau jawaban invoke (Windows).
    ===================================================================== */
 (function () {
   'use strict';
@@ -13,11 +13,17 @@
   const pending = new Map();
   let seq = 0;
   const webview = window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === 'function' ? window.chrome.webview : null;
+  /** Tauri: window.__TAURI__ disuntikkan host sebelum skrip halaman (withGlobalTauri). */
+  const tauri = () => {
+    const t = window.__TAURI__;
+    return t && t.core && typeof t.core.invoke === 'function' ? t : null;
+  };
 
   const B = (PW.bridge = {
-    platform() { return window.AndroidHost ? 'android' : webview ? 'windows' : 'web'; },
+    platform() { return window.AndroidHost ? 'android' : (tauri() || webview) ? 'windows' : 'web'; },
     isNative() { return B.platform() !== 'web'; },
-    version: '1.0.0',
+    isTauri() { return !!tauri(); },
+    version: '1.0.1',
     appInfo: null,
 
     /** Info aplikasi (platform, versi). Di-cache. */
@@ -50,6 +56,13 @@
             // Semua argumen diserialisasi; host memanggil _nativeResult/_nativeError.
             const ok = window.AndroidHost._call(id, name, JSON.stringify(args));
             if (!ok) throw Object.assign(new Error('metode host tidak tersedia'), { unavailable: true });
+          } else if (tauri()) {
+            // Windows (Tauri): satu dispatcher pw_call(name, argsJson) → JSON hasil
+            tauri().core.invoke('pw_call', { name, args: JSON.stringify(args) }).then((raw) => {
+              let v;
+              try { v = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { v = { ok: true }; }
+              B._nativeResult(id, v || { ok: true });
+            }, (err) => B._nativeError(id, typeof err === 'string' ? err : (err && err.message) || String(err)));
           } else {
             webview.postMessage(JSON.stringify({ id, name, args }));
           }
@@ -67,7 +80,8 @@
     },
     /** Balas event dari host (Windows: postMessage; Android: _nativeResult untuk id yang tertunda). */
     hostReply(id, result) {
-      if (webview) webview.postMessage(JSON.stringify({ id, ok: true, result: result || {} }));
+      if (tauri()) tauri().core.invoke('pw_event_reply', { id });   // host Rust menutup jendela setelah flush
+      else if (webview) webview.postMessage(JSON.stringify({ id, ok: true, result: result || {} }));
       else B._nativeResult(id, result || {});
     },
     _nativeError(id, msg) {
@@ -143,8 +157,22 @@
     }
   });
 
-  // Hasil dari host Windows datang sebagai pesan JSON.
-  if (webview) {
+  // Event dari host Tauri (mis. 'flush' saat jendela ditutup).
+  function listenTauri() {
+    const api = tauri();
+    if (!api || !api.event || typeof api.event.listen !== 'function') return false;
+    api.event.listen('pw-event', (e) => {
+      const msg = e && e.payload;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'ready') { B.ready = true; PW.app && PW.app.onHostReady && PW.app.onHostReady(msg); return; }
+      if (msg.type === 'event') { PW.app && PW.app.onHostEvent && PW.app.onHostEvent(msg); }
+    });
+    return true;
+  }
+  if (tauri() && !listenTauri()) document.addEventListener('DOMContentLoaded', listenTauri);
+
+  // Hasil dari host Windows (WebView2 postingan lama) datang sebagai pesan JSON.
+  if (webview && !tauri()) {
     webview.addEventListener('message', (e) => {
       let msg = e.data;
       if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (err) { return; } }

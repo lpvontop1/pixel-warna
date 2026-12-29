@@ -71,6 +71,10 @@ class MainActivity : AppCompatActivity() {
         web = WebView(this)
         web.setBackgroundColor(paper)
         web.isVerticalScrollBarEnabled = false
+        // Menahan jari di teks/gambar tidak memunculkan menu "Salin / Terjemahkan / Pilih semua"
+        // (diperkuat user-select: none di CSS; kolom isian tetap bisa disalin).
+        web.isLongClickable = false
+        web.setOnLongClickListener { true }
         web.isHorizontalScrollBarEnabled = false
         with(web.settings) {
             javaScriptEnabled = true

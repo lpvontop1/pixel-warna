@@ -1,0 +1,298 @@
+{
+ "kanvas_ponsel_360x640": {
+  "stage": [
+   0,
+   56,
+   360,
+   528
+  ],
+  "kanvas": [
+   0,
+   58,
+   360,
+   526
+  ],
+  "palet_atas": 528,
+  "celah_bawah_kanvas_ke_palet_px": 2,
+  "meluber_horizontal": false,
+  "progress_bar_kanan": 224,
+  "tombol_aksi_kiri": 228,
+  "petunjuk_mengambang": "absolute"
+ },
+ "lod": {
+  "zoom_jauh_fit_128x128": {
+   "cell": 2.75,
+   "grid": false,
+   "labels": false,
+   "interacting": false,
+   "viewLod": {
+    "grid": false,
+    "labels": false
+   },
+   "dirty": 0,
+   "viewDirty": false,
+   "W": 360,
+   "H": 468,
+   "dpr": 3
+  },
+  "zoom_masuk_petak_36px": {
+   "cell": 36,
+   "grid": true,
+   "labels": true,
+   "interacting": false,
+   "viewLod": {
+    "grid": true,
+    "labels": true
+   },
+   "dirty": 0,
+   "viewDirty": false,
+   "W": 360,
+   "H": 468,
+   "dpr": 3
+  },
+  "saat_cubit": {
+   "cell": 36,
+   "grid": true,
+   "labels": false,
+   "interacting": true,
+   "viewLod": {
+    "grid": true,
+    "labels": false
+   },
+   "dirty": 0,
+   "viewDirty": false,
+   "W": 360,
+   "H": 468,
+   "dpr": 3
+  },
+  "pan_viewDirty_dirty": [
+   false,
+   0
+  ],
+  "cat_200_petak": {
+   "painted_sebelum": 0,
+   "painted_sesudah": 200,
+   "viewDirty": false,
+   "dirty_tersisa": 0,
+   "waktu_incl_40ms_tunggu_ms": 72.1
+  }
+ },
+ "palet": {
+  "chip_sama_dipakai_lagi": true,
+  "jumlah_chip": 9,
+  "tombol_penghapus": 0,
+  "engine_erase": "undefined"
+ },
+ "selesai_ponsel": {
+  "konfeti_saat_100persen": {
+   "running": true,
+   "n": 180,
+   "ys": [
+    [
+     596,
+     "0.01",
+     "2.35"
+    ],
+    [
+     599,
+     "0.01",
+     "1.66"
+    ],
+    [
+     600,
+     "0.01",
+     "2.57"
+    ]
+   ]
+  },
+  "konfeti_di_jendela": false,
+  "tombol_kaki": [
+   {
+    "label": "Timelapse",
+    "tinggi": 44,
+    "kanan": 138,
+    "bawah": 618
+   },
+   {
+    "label": "Simpan",
+    "tinggi": 44,
+    "kanan": 236,
+    "bawah": 618
+   },
+   {
+    "label": "Bagikan",
+    "tinggi": 44,
+    "kanan": 334,
+    "bawah": 618
+   }
+  ],
+  "lebar_layar": 360
+ },
+ "timelapse_ponsel_360x640": {
+  "kaki": {
+   "atas": 564,
+   "bawah": 626
+  },
+  "kontrol": {
+   "atas": 478,
+   "bawah": 548
+  },
+  "gambar": {
+   "atas": 137,
+   "bawah": 435
+  },
+  "teks_waktu": "39 / 131 petak (30%)",
+  "body_scroll": 488,
+  "body_client": 488
+ },
+ "wizard": {
+  "rasio_tersedia": [
+   "1:1",
+   "1:10",
+   "1:50",
+   "1:75",
+   "1:100",
+   "1:250",
+   "1:500",
+   "1:1.000",
+   "1:10.000"
+  ],
+  "grid_1_75": [
+   59,
+   59
+  ],
+  "slider_max": "23",
+  "warna_diminta": 512,
+  "warna_hasil": 508,
+  "detik_hingga_hasil": 0.0,
+  "petak": 4096,
+  "preset_sumbu": {
+   "tombol": [
+    {
+     "label": "Putih→hitam",
+     "tag": "BUTTON",
+     "tepi": "2px",
+     "latar": "rgb(255, 250, 240)",
+     "tinggi": 36,
+     "aktif": "false"
+    },
+    {
+     "label": "Hijau→pink",
+     "tag": "BUTTON",
+     "tepi": "2px",
+     "latar": "rgb(255, 250, 240)",
+     "tinggi": 36,
+     "aktif": "false"
+    },
+    {
+     "label": "Biru→merah",
+     "tag": "BUTTON",
+     "tepi": "2px",
+     "latar": "rgb(34, 28, 22)",
+     "tinggi": 36,
+     "aktif": "true"
+    }
+   ],
+   "sumbu_aktif": [
+    "#2a6fdb",
+    "#e8552f"
+   ]
+  }
+ },
+ "pinterest": {
+  "logo": {
+   "mulai_path": "12.017 0C5.396",
+   "berisi_fill": true,
+   "tanpa_lingkaran": true
+  },
+  "permintaan": "https://www.pinterest.com/search/pins/?q=pixel%20art&rs=typed&page=1",
+  "hasil_pin_palsu": 0,
+  "penjelasan": "Pinterest perlu token API",
+  "tombol_alternatif": [
+   "Cari di Wikimedia Commons",
+   "Cari di Openverse",
+   "Buka Pengaturan",
+   "Buka Pinterest di browser"
+  ],
+  "pindah_ke": "Cari di Openverse"
+ },
+ "kredit": {
+  "rata": {
+   "peran": {
+    "textAlign": "left",
+    "justifyContent": "normal"
+   },
+   "tautan": {
+    "textAlign": "right",
+    "justifyContent": "flex-end"
+   },
+   "kaki": {
+    "textAlign": "left",
+    "justifyContent": "normal"
+   }
+  },
+  "sebutan_AI_dihapus": true,
+  "teknologi_windows": true,
+  "penyusun": true
+ },
+ "seleksi_teks": "none",
+ "windows_tauri": {
+  "platform": "windows",
+  "info_dari_host": {
+   "ok": true,
+   "platform": "windows",
+   "version": "9.9.9",
+   "build": "TEST",
+   "author": "zdn_gg"
+  },
+  "fetchUrl": {
+   "ok": true,
+   "status": 200,
+   "contentType": "image/png",
+   "bytes": "AAEC"
+  },
+  "panggilan_invoke": [
+   "pw_call:info",
+   "pw_call:fetchUrl",
+   "pw_event_reply"
+  ],
+  "klik_kanan_dicegah": {
+   "tombol": true,
+   "kanvas": true,
+   "input": false
+  },
+  "pintasan_devtools_dicegah": [
+   "F12=true",
+   "Ctrl+Shift+I=true",
+   "Ctrl+U=true"
+  ],
+  "catatan": "jembatan diuji dengan mock window.__TAURI__; host Rust diverifikasi statis (kompilasi, impor PE, devtools=false)"
+ },
+ "statis": {
+  "tauri_window": {
+   "label": "main",
+   "title": "PixelWarna",
+   "width": 1280,
+   "height": 800,
+   "minWidth": 360,
+   "minHeight": 260,
+   "center": true,
+   "resizable": true,
+   "dragDropEnabled": false,
+   "devtools": false,
+   "zoomHotkeysEnabled": false,
+   "browserExtensionsEnabled": false
+  },
+  "capabilities": [
+   "core:default"
+  ],
+  "fitur_devtools_di_cargo": false,
+  "devtools_di_config": false,
+  "android_long_click_nonaktif": true,
+  "versi": {
+   "package.json": "1.0.1",
+   "tauri.conf": "1.0.1",
+   "bridge.js": "1.0.1"
+  }
+ }
+}

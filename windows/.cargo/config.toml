@@ -1,0 +1,4 @@
+# Tautan silang Linux → Windows x64 (GNU) dengan mingw-w64 (lihat tools/fetch-toolchain.sh).
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+rustflags = ["-C", "link-args=-static"]

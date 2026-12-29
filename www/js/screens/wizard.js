@@ -81,14 +81,14 @@
   function renderSearch() {
     setStep(2);
     const p = W.provider;
-    W.search = Object.assign(W.search, { page: 0, items: [], more: false, error: null, loading: false, via: '' });
+    W.search = Object.assign(W.search, { page: 0, items: [], more: false, error: null, signedOut: false, loading: false, via: '' });
     const input = U.el('input.input', { type: 'search', value: W.search.q, placeholder: 'Cari gambar… (mis. kucing pixel art)', 'aria-label': 'Kata kunci' });
     const go = (e) => { e && e.preventDefault(); const q = input.value.trim(); if (!q) return; W.search.q = q; runSearch(0); };
     const form = U.el('form.search__bar', { onsubmit: go }, [input, UI.button('Cari', 'search', 'btn--primary', go)]);
     W.searchEl = U.el('div.results');
     const opts = U.el('div.search__opts', null, [
       U.el('span.badge.badge--accent', { text: p.name }),
-      U.el('span', { text: p.id === 'unsplash' ? 'Rate demo 50 permintaan/jam.' : p.id === 'pinterest' ? 'Sertakan "pixel art" atau "coloring page" untuk hasil paling cocok.' : 'Sertakan "pixel art", "icon" atau "clipart" agar pas dipecah ke petak.' }),
+      U.el('span', { text: p.id === 'unsplash' ? 'Rate demo 50 permintaan/jam.' : p.id === 'pinterest' ? 'Perlu token API v5: tanpa itu Pinterest tidak memberi hasil. Sertakan "pixel art" atau "coloring page".' : 'Sertakan "pixel art", "icon" atau "clipart" agar pas dipecah ke petak.' }),
       U.el('span.faint', { id: 'search-via' })
     ]);
     const back = UI.button('Ganti sumber', 'back', 'btn--ghost btn--sm', () => renderSources());
@@ -116,9 +116,15 @@
     } catch (e) {
       if (token !== W.token) return;
       S.error = P.failMessage(e, p.name);
+      S.signedOut = !!e.signedOut;
     }
     S.loading = false;
     renderResults();
+  }
+  /** Sumber gagal (mis. Pinterest tanpa token) → ulangi pencarian kata yang sama di sumber lain. */
+  function searchElsewhere(id) {
+    const x = P.get(id); if (!x) return;
+    W.provider = x; renderSearch();
   }
   function renderResults(loaderEl, appendLoader) {
     const el = W.searchEl; if (!el) return;
@@ -126,7 +132,7 @@
     const via = U.$('#search-via'); if (via) via.textContent = S.via ? '· lewat ' + S.via : '';
     if (loaderEl) { U.clear(el); el.appendChild(loaderEl); return; }
     U.clear(el);
-    if (S.error && !S.items.length) {
+    if (S.error && !S.items.length && !S.signedOut) {
       el.appendChild(U.el('div.result--error', null, [
         U.el('div.alert.alert--danger', null, [U.el('span', { html: PW.icons.markup('warn') }), U.el('div.alert__body', null, [U.el('div.alert__title', { text: 'Pencarian gagal' }), U.el('div', { text: S.error }), U.el('div.alert__actions', null, [UI.button('Coba lagi', 'replay', 'btn--secondary btn--sm', () => runSearch(0)), UI.button('Pengaturan jaringan', 'settings', 'btn--ghost btn--sm', () => PW.settings.open())])])])
       ]));
@@ -137,7 +143,23 @@
       U.el('div.result__meta', { text: it.title + (it.author ? ' · ' + it.author : '') })
     ])));
     if (S.items.length && (S.more || S.loading)) el.appendChild(UI.button(appendLoader ? 'Memuat…' : 'Muat lagi', appendLoader ? 'pause' : 'plus', 'result result--more', () => runSearch(S.page + 1)));
-    if (!S.items.length && !S.loading) el.appendChild(U.el('div.result--error', null, [U.el('div.alert', null, [U.el('span', { html: PW.icons.markup('search') }), U.el('div.alert__body', null, [U.el('div.alert__title', { text: 'Tidak ada hasil untuk "' + W.search.q + '"' }), U.el('div', { text: 'Coba kata kunci lain, misalnya "kucing", "bunga", "rumah", atau tambahkan "pixel art".' })])])]));
+    if (!S.items.length && !S.loading) {
+      if (S.signedOut) {
+        // Pinterest tanpa token: tawarkan jalan lain dengan kata yang sama
+        const alt = P.registry.filter((x) => x.id !== 'pinterest' && !x.needsKey);
+        el.appendChild(U.el('div.result--error', null, [U.el('div.alert.alert--info', null, [U.el('span', { html: PW.icons.markup('key') }), U.el('div.alert__body', null, [
+          U.el('div.alert__title', { text: 'Pinterest perlu token API' }),
+          U.el('div', { text: 'Pinterest tidak menampilkan hasil pencarian untuk pengguna yang belum masuk. Isi token API v5 (Pengaturan → Layanan online), atau cari kata yang sama di sumber lain:' }),
+          U.el('div.alert__actions', null, [
+            ...alt.map((x) => UI.button('Cari di ' + x.name, x.icon, 'btn--secondary btn--sm', () => searchElsewhere(x.id))),
+            UI.button('Buka Pengaturan', 'settings', 'btn--ghost btn--sm', async () => { const ctrl = await PW.settings.open(); const orig = ctrl.close; ctrl.close = (v) => { orig(v); renderSearch(); }; }),
+            UI.button('Buka Pinterest di browser', 'external', 'btn--ghost btn--sm', () => PW.bridge.openExternal('https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(W.search.q)))
+          ])
+        ])])]));
+        return;
+      }
+      el.appendChild(U.el('div.result--error', null, [U.el('div.alert', null, [U.el('span', { html: PW.icons.markup('search') }), U.el('div.alert__body', null, [U.el('div.alert__title', { text: 'Tidak ada hasil untuk "' + W.search.q + '"' }), U.el('div', { text: 'Coba kata kunci lain, misalnya "kucing", "bunga", "rumah", atau tambahkan "pixel art".' })])])]));
+    }
   }
   async function pickItem(it, el) {
     if (W.loadingItemId) return;
@@ -195,8 +217,8 @@
 
     // ukuran kanvas
     const gridInfo = U.el('span.control__val');
-    const presets = U.el('div.seg', null, IP.PRESETS.map((n) => U.el('button.seg__opt', { type: 'button', role: 'radio', 'aria-checked': String(c.sizeMode === 'preset' && c.preset === n), text: n + '×' + n, onclick: () => { c.sizeMode = 'preset'; c.preset = n; refreshSize(); schedule(); } })));
-    const ratios = U.el('div.seg', null, IP.RATIOS.map((n) => U.el('button.seg__opt', { type: 'button', role: 'radio', 'aria-checked': String(c.sizeMode === 'ratio' && c.ratio === n), text: '1:' + n.toLocaleString('id-ID'), title: '1 petak mewakili ' + n + ' piksel sumber', onclick: () => { c.sizeMode = 'ratio'; c.ratio = n; refreshSize(); schedule(); } })));
+    const presets = U.el('div.seg.seg--tight', null, IP.PRESETS.map((n) => U.el('button.seg__opt', { type: 'button', role: 'radio', 'aria-checked': String(c.sizeMode === 'preset' && c.preset === n), text: n + '×' + n, onclick: () => { c.sizeMode = 'preset'; c.preset = n; refreshSize(); schedule(); } })));
+    const ratios = U.el('div.seg', null, IP.RATIOS.map((n) => U.el('button.seg__opt', { type: 'button', role: 'radio', 'aria-checked': String(c.sizeMode === 'ratio' && c.ratio === n), text: '1:' + n.toLocaleString('id-ID'), title: '1 petak mewakili ' + n.toLocaleString('id-ID') + ' piksel gambar sumber', onclick: () => { c.sizeMode = 'ratio'; c.ratio = n; refreshSize(); schedule(); } })));
     const numIn = (key, label) => { const i = U.el('input.input.input--num', { type: 'number', min: 1, max: E.MAX_SIDE, value: c[key], 'aria-label': label, inputmode: 'numeric' }); U.on(i, 'input', () => { c[key] = U.clamp(Math.round(+i.value || 1), 1, E.MAX_SIDE); c.sizeMode = 'custom'; refreshSize(); schedule(); }); return i; };
     const custom = U.el('div.row', null, [numIn('cols', 'Kolom'), U.el('span.bold', { text: '×' }), numIn('rows', 'Baris')]);
     const sizePanes = { preset: presets, ratio: ratios, custom };
@@ -217,24 +239,40 @@
       U.el('div.field__help', { text: 'Ukuran tetap menjaga rasio gambar (sisi terpanjang). Rasio 1:N: satu petak mewakili N piksel gambar sumber; 1:1 berarti tiap piksel gambar diwarnai sendiri (dibatasi ' + fmt(E.MAX_CELLS) + ' petak).' })
     ]);
 
-    // jumlah warna
-    const maxColors = () => (c.paletteSource === 'classic' ? IP.CLASSIC.length : 64);
+    // jumlah warna: langkah tak-linier 4 … 512 (halus di bawah, lebar di atas)
+    const COLOR_STEPS = [4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512];
+    const stepsFor = () => COLOR_STEPS.filter((v) => v <= maxColors());
+    const maxColors = () => (c.paletteSource === 'classic' ? IP.CLASSIC.length : IP.MAX_COLORS);
     const colorsVal = U.el('span.range-val', { text: c.colors + ' warna' });
-    const colorsRange = U.el('input.range', { type: 'range', min: 4, max: 64, step: 1, value: c.colors, 'aria-label': 'Jumlah warna' });
-    U.on(colorsRange, 'input', () => { c.colors = +colorsRange.value; colorsVal.textContent = c.colors + ' warna'; c.perm = null; schedule(); });
-    const colorsCtl = U.el('div.control', null, [U.el('div.control__head', null, [U.el('span.control__title', { text: 'Jumlah warna' }), colorsVal]), U.el('div.range-row', null, [colorsRange, colorsVal]), U.el('div.field__help', { text: 'Lebih banyak warna = lebih detail, lebih lama diwarnai.' })]);
+    const colorsRange = U.el('input.range', { type: 'range', min: 0, max: COLOR_STEPS.length - 1, step: 1, value: 0, 'aria-label': 'Jumlah warna' });
+    const nearestStep = (v) => { let bi = 0, bd = Infinity; stepsFor().forEach((st, i) => { const d = Math.abs(Math.log(st / v)); if (d < bd) { bd = d; bi = i; } }); return bi; };
+    const syncColors = () => {
+      const st = stepsFor(); colorsRange.max = st.length - 1;
+      const i = U.clamp(nearestStep(c.colors), 0, st.length - 1); colorsRange.value = i; c.colors = st[i];
+      colorsVal.textContent = c.colors + ' warna'; colorsRange.setAttribute('aria-valuetext', c.colors + ' warna');
+    };
+    U.on(colorsRange, 'input', () => { c.colors = stepsFor()[+colorsRange.value]; colorsVal.textContent = c.colors + ' warna'; colorsRange.setAttribute('aria-valuetext', c.colors + ' warna'); c.perm = null; schedule(); });
+    const colorsCtl = U.el('div.control', null, [U.el('div.control__head', null, [U.el('span.control__title', { text: 'Jumlah warna' }), colorsVal]), U.el('div.range-row', null, [colorsRange, colorsVal]), U.el('div.field__help', { text: 'Lebih banyak warna = lebih detail, lebih lama diwarnai. Bisa sampai 512 warna bila gambarnya kaya — warna yang tak terpakai dibuang otomatis.' })]);
 
     // sumber palet
-    const palSeg = U.el('div.seg', { role: 'radiogroup', 'aria-label': 'Palet' }, [['image', 'Dari gambar'], ['gray', 'Hitam-putih'], ['classic', 'Piksel klasik']].map(([v, l]) => U.el('button.seg__opt', { type: 'button', role: 'radio', 'aria-checked': String(c.paletteSource === v), text: l, onclick: () => { c.paletteSource = v; palSeg.querySelectorAll('.seg__opt').forEach((b) => b.setAttribute('aria-checked', String(b.textContent === l))); const mx = maxColors(); colorsRange.max = mx; if (c.colors > mx) { c.colors = mx; colorsRange.value = mx; colorsVal.textContent = c.colors + ' warna'; } c.perm = null; schedule(); } })));
+    const palSeg = U.el('div.seg', { role: 'radiogroup', 'aria-label': 'Palet' }, [['image', 'Dari gambar'], ['gray', 'Hitam-putih'], ['classic', 'Piksel klasik']].map(([v, l]) => U.el('button.seg__opt', { type: 'button', role: 'radio', 'aria-checked': String(c.paletteSource === v), text: l, onclick: () => { c.paletteSource = v; palSeg.querySelectorAll('.seg__opt').forEach((b) => b.setAttribute('aria-checked', String(b.textContent === l))); if (c.colors > maxColors()) c.colors = maxColors(); syncColors(); c.perm = null; schedule(); } })));
     const palCtl = U.el('div.control', null, [U.el('div.control__head', null, [U.el('span.control__title', { text: 'Palet warna' })]), palSeg]);
 
     // urutan nomor
     const from = U.el('input.colorpick', { type: 'color', value: c.axisFrom, 'aria-label': 'Warna untuk nomor 1' });
     const to = U.el('input.colorpick', { type: 'color', value: c.axisTo, 'aria-label': 'Warna untuk nomor terakhir' });
-    U.on(from, 'input', () => { c.axisFrom = from.value; schedule(); });
-    U.on(to, 'input', () => { c.axisTo = to.value; schedule(); });
-    const quick = (l, f, t) => UI.button(l, null, 'btn--ghost btn--sm', () => { from.value = f; to.value = t; c.axisFrom = f; c.axisTo = t; schedule(); });
-    const axis = U.el('div.axis', null, [U.el('span', { text: 'Nomor 1' }), from, U.el('span.axis__arrow', { text: '→' }), to, U.el('span', { text: 'nomor terakhir' }), U.el('span.faint', { text: '· ' }), quick('Putih→hitam', '#ffffff', '#000000'), quick('Hijau→pink', '#3fae6a', '#ff5fa2'), quick('Biru→merah', '#2a6fdb', '#e8552f')]);
+    // preset sumbu warna: tombol sungguhan (bertepi, berbayang, dengan contoh gradasi & keadaan aktif)
+    const AXES = [['Putih→hitam', '#ffffff', '#000000'], ['Hijau→pink', '#3fae6a', '#ff5fa2'], ['Biru→merah', '#2a6fdb', '#e8552f']];
+    const presetBtns = AXES.map(([l, f, t]) => {
+      const b = U.el('button.btn.btn--sm.axis-preset', { type: 'button', 'aria-pressed': 'false', title: 'Nomor 1 = ' + l.split('→')[0].toLowerCase() + ', nomor terakhir = ' + l.split('→')[1].toLowerCase() }, [U.el('span.axis-preset__sw', { 'aria-hidden': 'true' }), U.el('span.btn__label', { text: l })]);
+      b.style.setProperty('--a', f); b.style.setProperty('--b', t);
+      U.on(b, 'click', () => { from.value = f; to.value = t; c.axisFrom = f; c.axisTo = t; refreshPresets(); schedule(); });
+      return b;
+    });
+    const refreshPresets = () => presetBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(c.axisFrom.toLowerCase() === AXES[i][1] && c.axisTo.toLowerCase() === AXES[i][2])));
+    U.on(from, 'input', () => { c.axisFrom = from.value; refreshPresets(); schedule(); });
+    U.on(to, 'input', () => { c.axisTo = to.value; refreshPresets(); schedule(); });
+    const axis = U.el('div.axis', null, [U.el('span', { text: 'Nomor 1' }), from, U.el('span.axis__arrow', { text: '→' }), to, U.el('span', { text: 'nomor terakhir' }), U.el('div.axis__presets', { role: 'group', 'aria-label': 'Preset sumbu warna' }, presetBtns)]);
     const reshuffle = UI.button('Acak ulang', 'swap', 'btn--secondary btn--sm', () => { c.seed = Math.floor(Math.random() * 1e9); c.perm = null; schedule(); });
     const manualHint = U.el('div.field__help', { text: 'Klik dua warna pada deretan di atas untuk bertukar posisi.' });
     const extra = U.el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
@@ -243,7 +281,7 @@
     function refreshOrder() {
       orderSeg.querySelectorAll('.seg__opt').forEach((b) => b.setAttribute('aria-checked', String(b.textContent === orderLabels[c.order])));
       U.clear(extra);
-      if (c.order === 'axis') extra.appendChild(axis);
+      if (c.order === 'axis') { extra.appendChild(axis); refreshPresets(); }
       if (c.order === 'shuffle') extra.appendChild(U.el('div.row', null, [reshuffle, U.el('span.field__help', { text: 'Nomor warna tidak berurutan: nomor 1 bisa saja hijau muda, nomor 2 hitam pekat.' })]));
       if (c.order === 'manual') extra.appendChild(manualHint);
       if (c.order === 'light' || c.order === 'dark') extra.appendChild(U.el('div.field__help', { text: c.order === 'light' ? 'Nomor 1 = paling terang/putih, nomor terakhir = paling gelap.' : 'Nomor 1 = paling gelap, nomor terakhir = paling terang.' }));
@@ -266,7 +304,7 @@
     if (a && a.pageUrl) { const l = U.el('a', { href: a.pageUrl, text: 'Lihat sumber' }); U.on(l, 'click', (e) => { e.preventDefault(); PW.bridge.openExternal(a.pageUrl); }); srcLine.appendChild(document.createTextNode(' · ')); srcLine.appendChild(l); }
     U.clear(body());
     body().appendChild(U.el('div.config', null, [preview, U.el('div', null, [srcLine, controls])]));
-    refreshSize(); refreshOrder();
+    refreshSize(); refreshOrder(); syncColors();
     schedule(0);
     requestAnimationFrame(() => fitPreview(canvas, W.result));
     const ro = new ResizeObserver(() => fitPreview(canvas, W.result)); ro.observe(preview);
