@@ -248,7 +248,9 @@ game/                       ← repo GitHub `lpvontop1/pixel-warna`
 
 **Rilis GitHub (07:15 → 07:30)**
 - Commit author `zdn_gg <lpvontop1@gmail.com>` + `Co-Authored-By: Z CLI <noreply@z.ai>`; pemeriksaan rahasia sebelum commit (token/keystore tidak masuk).
-- Release **v1.0.1**: APK signed + pemasang Windows; catatan rilis v1.0.0 diberi peringatan memakai 1.0.1 (pemasang 1.0.0 bermasalah).
+- Release **v1.0.1** (https://github.com/lpvontop1/pixel-warna/releases/tag/v1.0.1): `PixelWarna-1.0.1-android.apk` (2.909.991 B, sha256 441c1479…) & `PixelWarna-1.0.1-windows-x64-setup.exe` (3.998.592 B, sha256 72596e53…) — digest GitHub cocok dengan sha256 lokal.
+- Rilis **v1.0.0** ditandai arsip: aset pemasang 1.0.0 yang bermasalah (0x00) **diganti** pemasang 1.0.1 yang diperbaiki; APK 1.0.0 tetap. Catatan rilis diambil dari `docs/release-notes-1.0.1.md`.
+- Remote `origin` bersih token (PAT hanya lewat URL sekali-pakai; keluaran disamarkan).
 
 **Keterbatasan jujur (sesi 2)**
 - Sandbox tetap tidak bisa menjalankan Windows/Android: host Rust diverifikasi statis + jembatan diuji dengan mock; **belum dijalankan di perangkat sungguhan**.
