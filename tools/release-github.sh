@@ -40,10 +40,16 @@ git commit -q -m "PixelWarna 1.0.0 — game mewarnai pixel art menurut nomor (An
 Dibuat oleh zdn_gg." -m "Co-Authored-By: Z CLI <noreply@z.ai>" || echo "[gh] tidak ada perubahan untuk dikomit"
 git remote remove origin 2>/dev/null || true
 git remote add origin "https://github.com/$OWNER/$REPO.git"
-git push -c http.extraheader="$AUTH" -u origin main --force-with-lease 2>&1 | grep -v -i "authorization" || true
+# URL berisi token hanya untuk perintah ini (tidak tersimpan di konfigurasi/remote)
+git push "https://x-access-token:${TOKEN}@github.com/$OWNER/$REPO.git" main 2>&1 | sed "s/ghp_[A-Za-z0-9]*/ghp_***/g" || true
 
 # 4) release + aset
-REL_ID=$(api "https://api.github.com/repos/$OWNER/$REPO/releases/tags/$TAG" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("id",""))' 2>/dev/null || true)
+REL_JSON=$(curl -sSL -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$OWNER/$REPO/releases/tags/$TAG" || true)
+REL_ID=$(printf '%s' "$REL_JSON" | python3 -c 'import json,sys
+try:
+    d = json.load(sys.stdin); print(d.get("id", ""))
+except Exception:
+    print("")')
 if [ -z "$REL_ID" ]; then
   REL_ID=$(api -X POST "https://api.github.com/repos/$OWNER/$REPO/releases" -d "$(python3 -c 'import json;print(json.dumps({"tag_name":"'$TAG'","name":"PixelWarna '$TAG'","body":"APK Android (signed, CN=zdn_gg) dan installer Windows 11 x64 (per-user, tanpa admin).\n\nCatatan: Unsplash perlu access key gratis; Pinterest paling andal lewat aplikasi. Dibuat oleh zdn_gg.","draft":False,"prerelease":False}))')" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 fi

@@ -1,0 +1,22 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# AUDIT KODE RONDE 1\n\n## 1. Bug logika / kondisi batas\n- **engine.js: paint()** - Tidak ada validasi apakah `num` (nomor warna) valid dalam palet. Bisa menyebabkan akses array di luar batas di `p.remaining[t]`.\n- **engine.js: validate()** - Validasi `rec.targets[i] > k` dan `rec.cells[i] > k` menggunakan `k` (panjang palet), tetapi palet 1-based, jadi harus `>= k`.\n- **imageproc.js: gridSize()** - Mode 'ratio' dengan n=1 bisa menyebabkan `cols = W; rows = H` yang melebihi `MAX_CELLS` tanpa pengecekan.\n- **util.js: hexToRgb()** - Tidak menangani hex yang tidak valid (misal: #xyz), akan mengembalikan nilai yang salah.\n\n## 2. Kebocoran / race condition\n- **imageproc.js: session()** - Cache (`avgCache`, `palCache`, `baseCache`) tidak dibersihkan saat sesi selesai, bisa menyebabkan kebocoran memori jika digunakan berulang kali.\n- **store.js: openDb()** - Promise tidak dibatalkan saat komponen unmount, bisa menyebabkan kebocoran listener.\n- **engine.js: imageData()** - `_rgbCache` disimpan di objek proyek, tidak dibersihkan saat reset atau hapus, menyebabkan kebocoran memori.\n\n## 3. Validasi input\n- **store.js: decode()** - Buffer yang terlalu besar bisa menyebabkan OOM karena tidak ada batasan ukuran sebelum alokasi array.\n- **engine.js: create()** - `targets` dari opts tidak divalidasi, bisa berisi nilai di luar palet atau negatif.\n- **imageproc.js: decode()** - Blob gambar tidak divalidasi jenisnya, bisa menyebabkan error saat diproses.\n\n## 4. Perilaku saat kegagalan\n- **store.js: saveProject()** - Tidak menangani error dari IndexedDB (quota penuh, disk error), operasi bisa gagal tanpa notifikasi.\n- **engine.js: renderCanvas()** - Jika gambar sumber rusak, tidak ada fallback, canvas bisa kosong.\n- **imageproc.js: cellAverages()** - Jika gambar sumber error, seluruh proses gagal tanpa recovery.\n\n## 5. Inkonsistensi antarmuka / UX\n- **engine.js: progress()** - Jika `p.total = 0`, pembagian dengan nol menghasilkan NaN, yang bisa menyebabkan tampilan pecahan aneh.\n- **util.js: formatDate()** - Format tanggal tidak konsisten (kadang \"Jan\", kadang \"Januari\").\n- **engine.js: playbackList()** - Urutan playback mungkin tidak konsisten jika ada order yang sama (meski jarang).\n\n## 6. Keamanan & privasi\n- **util.js: download()** - Blob URL tidak dibersihkan setelah unduhan, bisa menyebabkan kebocahan memori jika banyak unduhan.\n- **store.js: encode()** - Data disimpan tanpa enkripsi, data sensitif (nama proyek) bisa dibaca langsung dari file.\n- **engine.js: validate()** - Tidak sanitasi `rec.name`, bisa menyebabkan XSS jika ditampilkan tanpa escaping.\n\n## 7. Satu perbaikan bernilai tertinggi\n```javascript\n// engine.js: paint() - tambahkan validasi nomor warna\npaint(p, idx, num) {\n  if (!(idx >= 0 && idx < p.cells.length)) return { ok: false, state: 'out' };\n  if (!num || num < 1 || num > p.palette.length) return { ok: false, state: 'invalid_color' };\n  // ... rest of function unchanged\n}\n```\n\n## BUG PASTI (harus diperbaiki)\n- engine.js: paint() - Tidak validasi nomor warna\n- engine.js: validate() - Kondisi batas palet salah (harus `>= k` bukan `> k`)\n- imageproc.js: gridSize() - Mode ratio n=1 bisa melebihi MAX_CELLS\n- util.js: hexToRgb() - Tidak tangani hex tidak valid\n- store.js: decode() - Tidak batasi ukuran buffer input\n- engine.js: create() - Tidak validasi targets dari opts\n- store.js: saveProject() - Tidak tangani error IndexedDB\n\n## SARAN\n- Tambahkan pembersihan cache di imageproc.js session()\n- Implementasikan sanitasi nama di engine.js validate()\n- Tambahkan error handling di store.js untuk quota penuh\n- Konsisten format tanggal di util.js\n- Tambahkan enkripsi data sensitif di store.js\n- Validasi jenis file di imageproc.js decode()\n- Tambahkan fallback di renderCanvas() untuk gambar rusak",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798564708,
+  "id": "202612300118128fa19d402d794a2e",
+  "model": "glm-4-plus",
+  "object": "chat.completion",
+  "request_id": "202612300118128fa19d402d794a2e",
+  "usage": {
+    "completion_tokens": 1147,
+    "prompt_tokens": 15941,
+    "total_tokens": 17088
+  }
+}

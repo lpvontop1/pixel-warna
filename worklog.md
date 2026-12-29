@@ -31,7 +31,7 @@ Worklog ini mencatat rencana, keputusan, kemajuan, hasil QA, dan hambatan secara
 | F18 | Main menu + Settings + tombol **Credit** (pembuat: zdn_gg) | ✅ |
 | F19 | UI/UX bukan AI-slop, responsif tanpa overlap (dinilai skill VLM) | ✅ |
 | F20 | QA/QC per fitur → sesi tanya-jawab LLM (7 pertanyaan × 5 ronde) → smoke test | ✅ |
-| F21 | Build Windows installer + APK signed → upload ke repo GitHub publik | 🟡 |
+| F21 | Build Windows installer + APK signed → upload ke repo GitHub publik | ✅ |
 Legenda: ⏳ belum · 🟡 berjalan · ✅ selesai & terverifikasi · ⚠️ selesai dengan catatan · ❐ terhalang
 
 ---
@@ -179,3 +179,10 @@ game/                       ← repo GitHub `lpvontop1/pixel-warna`
 - Installer Windows tidak di-*code-signing* (SmartScreen akan konfirmasi); APK signed keystore rilis milik zdn_gg.
 - Unsplash memerlukan access key pemain; Pinterest menolak banyak pusat data; proxy CORS publik sering mati → proxy mandiri disediakan.
 - Kuota anonim Wikimedia/Openverse untuk IP sandbox habis (429) selama QA; pesan ramah sudah ada.
+
+**Rilis GitHub (01:52–01:58)**
+- Repo publik **https://github.com/lpvontop1/pixel-warna** (113 berkas; tanpa keystore/token/build — `.gitignore` + pemeriksaan pola rahasia sebelum commit).
+- Token PAT hanya dikirim lewat header/URL sekali-pakai; remote `origin` bersih.
+- Release **v1.0.0** — https://github.com/lpvontop1/pixel-warna/releases/tag/v1.0.0 : `PixelWarna-1.0.0-android.apk` (2.902.147 B) & `PixelWarna-1.0.0-windows-x64-setup.exe` (23.210.443 B).
+- Bukti QA mentah (ulasan VLM 4 berkas, 5 ronde LLM, validasi) disimpan di `docs/qa/` dan dirangkum di `docs/qa-report.md`.
+- Keystore rilis (PKCS12, CN=zdn_gg) + `keystore.properties` **tidak** diunggah ke repo publik — diserahkan secara pribadi ke pengguna bersama build.

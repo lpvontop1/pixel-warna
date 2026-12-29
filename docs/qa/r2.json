@@ -1,0 +1,22 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# AUDIT KODE MODUL RONDE 2\n\n## 1. Bug logika / kondisi batas\n- **renderer.js**: Fungsi `labelFor` tidak membatasi ukuran font minimum (fs bisa sampai 0) yang menyebabkan teks tidak terlihat atau error saat rendering.\n- **input.js**: Fungsi `apply` menggunakan guard `++guard > 100000` tapi tidak menangani kasus loop infinite jika Bresenham error.\n- **fx.js**: Fungsi `openTimelapse` tidak memvalidasi `list.length` sebelum akses array, bisa menyebabkan error saat proyek kosong.\n\n## 2. Kebocoran / race condition\n- **renderer.js**: Listener `_offTheme` dan `_offVis` di `detach()` tidak dibuang jika error sebelum dibuat, menyebabkan kebocoran event.\n- **fx.js**: `fxRaf` dan `state.raf` tidak dibuang saat modal ditutup dengan cepat, menyebabkan memory leak.\n- **audio.js**: Context AudioContext tidak dibuang saat `setEnabled(false)`, menyebabkan resource tidak dibersihkan.\n\n## 3. Validasi input\n- **fx.js**: `p.sourcePreview` (URL gambar) tidak divalidasi sebelum dibuat Image object, bisa menyebabkan XSS jika dari input user.\n- **renderer.js**: `p.cells[i]` dan `p.targets[i]` tidak divalidasi batas array di `cellsChanged`, bisa menyebabkan error akses array.\n\n## 4. Perilaku saat kegagalan\n- **audio.js**: Jika AudioContext gagal dibuat, fungsi `ensure()` mengembalikan null tapi tidak memberi feedback ke user.\n- **fx.js**: Jika gambar asli gagal dimuat, tidak ada fallback atau feedback ke user.\n- **renderer.js**: Jika canvas context gagal dibuat (misal memory penuh), tidak ada error handling.\n\n## 5. Inkonsistensi antarmuka / UX\n- **input.js**: Feedback visual saat zoom dengan mouse vs keyboard tidak konsisten (mouse ada animasi, keyboard langsung).\n- **fx.js**: Tombol \"Putar\" diubah label menjadi \"Putar lagi\" saat selesai tapi tidak jelas untuk user.\n- **renderer.js**: Efek kedipan mask tidak jelas saat di viewport yang sangat kecil.\n\n## 6. Keamanan & privasi\n- **fx.js**: `p.sourcePreview` bisa berisi URL berbahaya, tidak ada sanitasi sebelum dibuat Image object.\n- **renderer.js**: `PW.theme.tokens()` bisa disusupi jika objek theme dimodifikasi dari luar.\n- **audio.js**: WebAudio API tidak memiliki proteksi terhadap audio injection.\n\n## 7. Satu perbaikan bernilai tertinggi\n```javascript\n// di fx.js, fungsi openTimelapse\n// Ganti:\nif (p.sourcePreview) { \n  photo = new Image(); \n  photo.src = p.sourcePreview; \n}\n// Dengan:\nif (p.sourcePreview && U.isValidUrl(p.sourcePreview)) { \n  photo = new Image(); \n  photo.crossOrigin = \"anonymous\"; \n  photo.src = p.sourcePreview; \n}\n```\n\n## BUG PASTI (harus diperbaiki)\n1. Kebocoran listener di renderer.js saat detach gagal\n2. Potensi XSS di fx.js dari sourcePreview tidak divalidasi\n3. Memory leak di fx.js dari requestAnimationFrame tidak dibuang\n4. Array bounds tidak divalidasi di renderer.js cellsChanged\n5. Audio context tidak dibuang saat disabled\n\n## SARAN\n1. Tambahkan batasan minimum font size di labelFor\n2. Implementasikan fallback untuk gambar gagal dimuat\n3. Tambahkan feedback visual saat audio gagal dibuat\n4. Satukan animasi zoom antara mouse dan keyboard\n5. Tambahkan sanitasi untuk semua input dari luar",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798564730,
+  "id": "20261230011836d158d502ea7a475c",
+  "model": "glm-4-plus",
+  "object": "chat.completion",
+  "request_id": "20261230011836d158d502ea7a475c",
+  "usage": {
+    "completion_tokens": 884,
+    "prompt_tokens": 14254,
+    "total_tokens": 15138
+  }
+}

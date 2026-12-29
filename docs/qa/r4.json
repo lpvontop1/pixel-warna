@@ -1,0 +1,22 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# AUDIT KODE MODUL RONDE 4\n\n## 1. Bug logika / kondisi batas\n- **bridge.js**: Fungsi `info()` baris 25-31 - Tidak ada pengecekan apakah `window.AndroidHost` ada sebelum memanggil `getInfo()`\n- **providers.js**: Fungsi `text()` baris 49-65 - Tidak ada batasan maksimum ukuran respons (potensi memory exhaustion)\n- **providers.js**: Fungsi `bytes()` baris 92-108 - Sama, tidak ada batasan maksimum ukuran file\n- **samples.js**: Fungsi `band()` baris 19 - Tidak ada validasi input `w` (harus genap dan antara 0-24)\n\n## 2. Kebocoran / race condition\n- **bridge.js**: Variabel `pending` Map dan timer di `call()` baris 37-52 - Potensi kebocoran jika promise reject tapi timer sudah di-clear\n- **providers.js**: Listener event di `direct()` baris 42-44 - Tidak ada cleanup untuk AbortController\n- **theme.js**: Listener `mq` di `init()` baris 19-21 - Tidak ada cleanup untuk listener (memory leak)\n\n## 3. Validasi input\n- **bridge.js**: Fungsi `openExternal()` baris 78 - Hanya cek regex sederhana untuk URL, tidak validasi lengkap\n- **providers.js**: Fungsi `parsePins()` baris 112-139 - Parsing HTML tanpa sanitasi, potensi XSS jika input manipulasi\n- **providers.js**: Fungsi `search()` di semua provider - Tidak ada sanitasi input pencarian\n\n## 4. Perilaku saat kegagalan\n- **bridge.js**: Fungsi `fetchUrl()` baris 85 - Jika gagal, hanya return error tanpa retry atau fallback\n- **providers.js**: Fungsi `text()` dan `bytes()` - Ketika semua proxy gagal, error tidak jelas ke pengguna\n- **theme.js**: Fungsi `read()` baris 18 - Jika localStorage error, fallback ke 'system' tapi tidak notifikasi ke pengguna\n\n## 5. Inkonsistensi antarmuka / UX\n- **bridge.js**: Fungsi `webShare()` baris 60-72 - Logika fallback kompleks, UX mungkin membingungkan\n- **providers.js**: Fungsi `diagnose()` baris 221-237 - Format output tidak konsisten antar provider\n- **samples.js**: Fungsi `preview()` baris 96 - Tidak ada error handling jika build gagal\n\n## 6. Keamanan & privasi\n- **bridge.js**: Fungsi `call()` baris 37-52 - Tidak ada sanitasi argumen sebelum serialisasi JSON\n- **providers.js**: Fungsi `direct()` baris 42-44 - Tidak ada cek URL sebelum fetch (potensi SSRF)\n- **providers.js**: Fungsi `parsePins()` baris 112-139 - Parsing HTML tanpa sanitasi (XSS risk)\n\n## 7. Satu perbaikan bernilai tertinggi\n```javascript\n// Di providers.js, fungsi direct() tambahkan validasi URL\nasync function direct(url, opts) {\n  // Validasi URL\n  try {\n    new URL(url);\n  } catch (e) {\n    throw new NetError('URL tidak valid', { invalid: true });\n  }\n  \n  const to = withTimeout(opts.timeout || 25000);\n  try {\n    const r = await fetch(url, { signal: to.signal, headers: opts.headers || {}, credentials: 'omit' });\n    if (!r.ok) throw new NetError('HTTP ' + r.status, { status: r.status });\n    // Batasi ukuran respons\n    const contentLength = r.headers.get('content-length');\n    if (contentLength && parseInt(contentLength) > 50 * 1024 * 1024) { // 50MB\n      throw new NetError('Ukuran respons melebihi batas (50MB)', { tooLarge: true });\n    }\n    return r;\n  } catch (e) {\n    const err = new NetError(e && e.name === 'AbortError' ? 'habis waktu' : (e.status ? e.message : 'jaringan/CORS'), { status: e.status || 0, cors: !(e && e.status), network: !(e && e.status) });\n    throw err;\n  } finally { to.done(); }\n}\n```\n\n## BUG PASTI (harus diperbaiki)\n1. **bridge.js**: Fungsi `info()` - Potensi crash jika `window.AndroidHost` tidak ada\n2. **providers.js**: Fungsi `direct()` - Tidak ada validasi URL (SSRF risk)\n3. **providers.js**: Fungsi `parsePins()` - Parsing HTML tanpa sanitasi (XSS risk)\n4. **theme.js**: Listener `mq` - Memory leak karena tidak ada cleanup\n\n## SARAN\n1. Tambahkan batasan ukuran maksimum untuk respons jaringan\n2. Implementasikan sanitasi input untuk semua fungsi yang menerima user input\n3. Tambahkan error handling yang lebih baik untuk kasus jaringan error\n4. Implementasikan cleanup untuk semua event listener dan timer\n5. Tambahkan validasi lebih ketat untuk URL di semua fungsi jaringan",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1798564771,
+  "id": "20261230011919687da6d1946d4257",
+  "model": "glm-4-plus",
+  "object": "chat.completion",
+  "request_id": "20261230011919687da6d1946d4257",
+  "usage": {
+    "completion_tokens": 1208,
+    "prompt_tokens": 11175,
+    "total_tokens": 12383
+  }
+}
